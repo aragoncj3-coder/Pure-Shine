@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact | Pure Shine</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .contact { max-width: 960px; margin: 0 auto; padding: 40px 20px; }
+        .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; }
+        .contact-info p { margin: 0 0 14px; }
+        .contact form { display: flex; flex-direction: column; gap: 6px; }
+        .contact label { font-weight: 600; margin-top: 10px; }
+        .contact input, .contact textarea {
+            padding: 12px; border: 1.5px solid #1e6fd9; border-radius: 8px;
+            font: inherit; width: 100%; box-sizing: border-box;
+        }
+        .contact textarea { min-height: 140px; resize: vertical; }
+        .contact button {
+            margin-top: 16px; padding: 12px 24px; border: 0; border-radius: 8px;
+            background: #1e6fd9; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+        }
+        .contact button:hover { background: #1558ad; }
+        #form-message { margin-top: 14px; font-weight: 600; color: #1558ad; }
+        footer { text-align: center; padding: 24px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Pure Shine</h1>
+        <p>Fresh and spotless</p>
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="Products.html">Products</a>
+            <a href="About.html">About</a>
+            <a href="Contact.html">Contact</a>
+            <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
+            <a href="Login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <section class="contact" id="contact">
+        <h2>Contact Us</h2>
+        <p>Questions about an order or a product? Send us a message and we will reply within one business day.</p>
+
+        <div class="contact-grid">
+
+            <div class="contact-info">
+                <h3>Get in touch</h3>
+                <p><strong>Email:</strong> hello@pureshine.com</p>
+                <p><strong>Phone:</strong> +63 900 000 0000</p>
+                <p><strong>Address:</strong> Your street, Davao City</p>
+                <p><strong>Hours:</strong> Mon to Sat, 8:00 AM to 6:00 PM</p>
+            </div>
+
+            <form id="contact-form">
+                <label for="name">Name</label>
+                <input type="text" id="name" name="name" required>
+
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required>
+
+                <label for="message">Message</label>
+                <textarea id="message" name="message" required></textarea>
+
+                <button type="submit">Send message</button>
+                <p id="form-message" role="status"></p>
+            </form>
+
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 Pure Shine. All rights reserved.</p>
+    </footer>
+
+    <script>
+        document.getElementById("contact-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var form = this;
+            var out = document.getElementById("form-message");
+            var name = document.getElementById("name").value.trim();
+
+            fetch("api/contact.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: name,
+                    email: document.getElementById("email").value.trim(),
+                    message: document.getElementById("message").value.trim()
+                })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data.ok) {
+                    out.textContent = "Thanks, " + name + ". Your message has been sent.";
+                    form.reset();
+                } else {
+                    out.textContent = data.error || "Could not send your message. Please try again.";
+                }
+            })
+            .catch(function () {
+                out.textContent = "Cannot reach the shop server. Start Apache and MySQL in XAMPP and open this page from http://localhost/.";
+            });
+        });
+    </script>
+
+    <script src="auth.js"></script>
+
+</body>
+</html>

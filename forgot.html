@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forgot password | Pure Shine</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Pure Shine</h1>
+        <p>Fresh and spotless</p>
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="Products.html">Products</a>
+            <a href="About.html">About</a>
+            <a href="Contact.html">Contact</a>
+            <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
+            <a href="Login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <main class="auth-wrap">
+        <section class="auth-card">
+            <h2>Forgot your password?</h2>
+            <p class="sub">Enter your email or mobile number and we will send you a 6-digit code to set a new password.</p>
+
+            <!-- Step 1 -->
+            <form class="auth-form" id="forgot-start-form" novalidate>
+                <label for="f-id">Email or mobile number</label>
+                <input type="text" id="f-id" autocomplete="username" placeholder="you@email.com or 0917 123 4567">
+
+                <p class="auth-msg" id="forgot-start-msg" role="alert"></p>
+                <button type="submit" class="auth-btn">Send me a code</button>
+            </form>
+
+            <!-- Step 2 -->
+            <form class="auth-form" id="forgot-reset-form" hidden novalidate>
+                <p class="auth-msg ok" id="forgot-info" role="status"></p>
+                <div class="demo-code" id="demo-code-reset" hidden></div>
+
+                <label for="f-code">6-digit code</label>
+                <input type="text" id="f-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+
+                <label for="f-pw">New password</label>
+                <div class="pw-wrap">
+                    <input type="password" id="f-pw" autocomplete="new-password">
+                    <button type="button" class="toggle-pw" aria-label="Show password">Show</button>
+                </div>
+                <p class="hint">At least 8 characters.</p>
+
+                <label for="f-pw2">Confirm new password</label>
+                <input type="password" id="f-pw2" autocomplete="new-password">
+
+                <p class="auth-msg" id="forgot-reset-msg" role="alert"></p>
+                <button type="submit" class="auth-btn">Save new password</button>
+                <button type="button" class="auth-btn secondary" id="resend-reset">Send a new code</button>
+            </form>
+
+            <!-- Done -->
+            <div id="forgot-done" hidden>
+                <p class="auth-msg ok" role="status">Your password has been changed.</p>
+                <a class="auth-btn" style="display:block;text-align:center;text-decoration:none;" href="Login.html">Log in</a>
+            </div>
+
+            <div class="auth-links">
+                <a href="Login.html">Back to log in</a>
+                <a href="Signup.html">Create an account</a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Pure Shine. All Rights Reserved.</p>
+    </footer>
+
+    <script src="auth.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign up | Pure Shine</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Pure Shine</h1>
+        <p>Fresh and spotless</p>
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="Products.html">Products</a>
+            <a href="About.html">About</a>
+            <a href="Contact.html">Contact</a>
+            <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
+            <a href="Login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <main class="auth-wrap">
+        <section class="auth-card">
+            <h2>Create your account</h2>
+            <p class="sub">Sign up to check out faster and keep track of your orders.</p>
+
+            <div id="google-btn"></div>
+            <p class="auth-msg" id="google-msg" role="alert"></p>
+
+            <div class="divider">or sign up with</div>
+
+            <div class="tabs" role="tablist">
+                <button type="button" class="active" data-tab="email" role="tab" aria-selected="true">Email</button>
+                <button type="button" data-tab="phone" role="tab" aria-selected="false">Mobile number</button>
+            </div>
+
+            <!-- Sign up with email -->
+            <div id="panel-email">
+                <form class="auth-form" id="signup-email-form" novalidate>
+                    <label for="s-name">Full name</label>
+                    <input type="text" id="s-name" autocomplete="name">
+
+                    <label for="s-email">Email</label>
+                    <input type="email" id="s-email" autocomplete="email" placeholder="you@email.com">
+
+                    <label for="s-pw">Password</label>
+                    <div class="pw-wrap">
+                        <input type="password" id="s-pw" autocomplete="new-password" aria-describedby="pw-help">
+                        <button type="button" class="toggle-pw" aria-label="Show password">Show</button>
+                    </div>
+                    <p class="hint" id="pw-help">At least 8 characters.</p>
+
+                    <label for="s-pw2">Confirm password</label>
+                    <input type="password" id="s-pw2" autocomplete="new-password">
+
+                    <p class="auth-msg" id="signup-email-msg" role="alert"></p>
+                    <button type="submit" class="auth-btn">Create account</button>
+                </form>
+            </div>
+
+            <!-- Sign up with mobile number -->
+            <div id="panel-phone" hidden>
+                <form class="auth-form" id="signup-phone-form" novalidate>
+                    <label for="p-name">Full name</label>
+                    <input type="text" id="p-name" autocomplete="name">
+
+                    <label for="p-phone">Mobile number</label>
+                    <input type="tel" id="p-phone" autocomplete="tel" placeholder="0917 123 4567">
+
+                    <label for="p-pw">Password</label>
+                    <div class="pw-wrap">
+                        <input type="password" id="p-pw" autocomplete="new-password">
+                        <button type="button" class="toggle-pw" aria-label="Show password">Show</button>
+                    </div>
+                    <p class="hint">At least 8 characters. We will text you a 6-digit code to confirm your number.</p>
+
+                    <label for="p-pw2">Confirm password</label>
+                    <input type="password" id="p-pw2" autocomplete="new-password">
+
+                    <p class="auth-msg" id="signup-phone-msg" role="alert"></p>
+                    <button type="submit" class="auth-btn">Send me a code</button>
+                </form>
+
+                <form class="auth-form" id="signup-code-form" hidden novalidate>
+                    <p class="sub" style="margin-bottom:0;">We sent a 6-digit code to <strong id="code-sent-to"></strong>.</p>
+                    <div class="demo-code" id="demo-code-signup" hidden></div>
+
+                    <label for="p-code">Enter the code</label>
+                    <input type="text" id="p-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+
+                    <p class="auth-msg" id="signup-code-msg" role="alert"></p>
+                    <button type="submit" class="auth-btn">Confirm and create account</button>
+                    <button type="button" class="auth-btn secondary" id="resend-signup">Send a new code</button>
+                    <button type="button" class="link-btn" id="change-number">Use a different number</button>
+                </form>
+            </div>
+
+            <div class="auth-links">
+                <span>Already have an account? <a href="Login.html">Log in</a></span>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Pure Shine. All Rights Reserved.</p>
+    </footer>
+
+    <script src="auth.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Account | Pure Shine</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Pure Shine</h1>
+        <p>Fresh and spotless</p>
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="Products.html">Products</a>
+            <a href="About.html">About</a>
+            <a href="Contact.html">Contact</a>
+            <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
+            <a href="Login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <main class="account">
+        <h2>My Account</h2>
+        <p class="sub" id="acc-hello">Loading your account...</p>
+
+        <div class="acc-layout">
+
+            <div class="acc-menu" role="navigation" aria-label="Account menu">
+                <button type="button" class="active" data-panel="profile">My profile</button>
+                <button type="button" data-panel="addresses">Delivery addresses</button>
+                <button type="button" data-panel="orders">My orders</button>
+                <button type="button" data-panel="security">Login and security</button>
+                <button type="button" class="logout" id="menu-logout">Log out</button>
+            </div>
+
+            <div class="acc-content">
+
+                <!-- ============ PROFILE ============ -->
+                <section class="acc-panel" id="panel-profile">
+                    <div class="acc-card">
+                        <h3>Personal information</h3>
+                        <form class="auth-form" id="profile-form" novalidate>
+                            <label for="a-name">Full name</label>
+                            <input type="text" id="a-name" autocomplete="name">
+
+                            <label for="a-email">Email</label>
+                            <input type="email" id="a-email" autocomplete="email" placeholder="you@email.com">
+                            <p class="hint">Used to log in and for order updates.</p>
+
+                            <div id="email-pw-row" hidden>
+                                <label for="a-email-pw">Current password</label>
+                                <input type="password" id="a-email-pw" autocomplete="current-password">
+                                <p class="hint">Needed to change your email.</p>
+                            </div>
+
+                            <p class="auth-msg" id="profile-msg" role="alert"></p>
+                            <button type="submit" class="auth-btn">Save changes</button>
+                        </form>
+                    </div>
+
+                    <div class="acc-card">
+                        <h3>Mobile number</h3>
+                        <div id="phone-view">
+                            <p class="phone-line"><strong id="phone-text">Not added yet</strong> <span class="badge" id="phone-badge" hidden>Verified</span></p>
+                            <p class="hint">We use it for order updates and so the rider can reach you.</p>
+                            <button type="button" class="auth-btn secondary" id="phone-change-btn">Add mobile number</button>
+                        </div>
+
+                        <div id="phone-edit" hidden>
+                            <form class="auth-form" id="phone-start-form" novalidate>
+                                <label for="a-phone">New mobile number</label>
+                                <input type="tel" id="a-phone" autocomplete="tel" placeholder="0917 123 4567">
+                                <p class="auth-msg" id="phone-start-msg" role="alert"></p>
+                                <button type="submit" class="auth-btn">Send me a code</button>
+                                <button type="button" class="link-btn" data-cancel="phone">Cancel</button>
+                            </form>
+
+                            <form class="auth-form" id="phone-code-form" hidden novalidate>
+                                <p class="sub" style="margin-bottom:0;">We sent a 6-digit code to <strong id="phone-sent-to"></strong>.</p>
+                                <div class="demo-code" id="demo-code-phone" hidden></div>
+                                <label for="a-phone-code">Enter the code</label>
+                                <input type="text" id="a-phone-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+                                <p class="auth-msg" id="phone-code-msg" role="alert"></p>
+                                <button type="submit" class="auth-btn">Confirm number</button>
+                                <button type="button" class="link-btn" data-cancel="phone">Cancel</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="acc-card">
+                        <h3>About your account</h3>
+                        <p class="meta-line">Member since <strong id="since-text">-</strong></p>
+                        <p class="meta-line">You can log in with <strong id="methods-text">-</strong></p>
+                    </div>
+                </section>
+
+                <!-- ============ ADDRESSES ============ -->
+                <section class="acc-panel" id="panel-addresses" hidden>
+                    <div class="acc-card">
+                        <div class="card-head">
+                            <h3>Delivery addresses</h3>
+                            <button type="button" class="auth-btn small" id="addr-add">Add new address</button>
+                        </div>
+                        <p class="hint">Your default address fills in automatically at checkout. You can save up to 5.</p>
+                        <p class="auth-msg" id="addr-msg" role="alert"></p>
+
+                        <div id="addr-list"></div>
+
+                        <form class="auth-form" id="addr-form" hidden novalidate>
+                            <h3 id="addr-form-title" style="margin-top:8px;">New address</h3>
+                            <input type="hidden" id="a-id">
+                            <input type="hidden" id="a-lat">
+                            <input type="hidden" id="a-lng">
+
+                            <label for="a-label">Save as</label>
+                            <select id="a-label">
+                                <option>Home</option>
+                                <option>Work</option>
+                                <option>Other</option>
+                            </select>
+
+                            <label for="a-recipient">Receiver's name</label>
+                            <input type="text" id="a-recipient" autocomplete="name">
+
+                            <label for="a-rphone">Receiver's mobile number</label>
+                            <input type="tel" id="a-rphone" autocomplete="tel" placeholder="0917 123 4567">
+
+                            <label for="a-line1">House no., building and street</label>
+                            <input type="text" id="a-line1" autocomplete="address-line1">
+
+                            <label for="a-barangay">Barangay</label>
+                            <input type="text" id="a-barangay">
+
+                            <label for="a-city">City or municipality</label>
+                            <input type="text" id="a-city" autocomplete="address-level2">
+
+                            <label for="a-province">Province</label>
+                            <input type="text" id="a-province" autocomplete="address-level1">
+
+                            <label for="a-postal">Postal code (optional)</label>
+                            <input type="text" id="a-postal" inputmode="numeric" maxlength="4" autocomplete="postal-code">
+
+                            <label for="a-notes">Delivery notes (optional)</label>
+                            <input type="text" id="a-notes" maxlength="200" placeholder="Landmark, gate color, leave with guard...">
+
+                            <div class="pin-row">
+                                <button type="button" class="auth-btn secondary small" id="pin-btn">Use my current location</button>
+                                <span class="hint" id="pin-status">No map pin yet. This is optional and helps the rider find you.</span>
+                            </div>
+
+                            <label class="check-row"><input type="checkbox" id="a-default"> Make this my default address</label>
+
+                            <p class="auth-msg" id="addr-form-msg" role="alert"></p>
+                            <button type="submit" class="auth-btn">Save address</button>
+                            <button type="button" class="link-btn" id="addr-cancel">Cancel</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- ============ ORDERS ============ -->
+                <section class="acc-panel" id="panel-orders" hidden>
+                    <div class="acc-card">
+                        <h3>My orders</h3>
+                        <p class="hint">Your 20 most recent orders. GCash orders stay "Waiting for payment check" until we confirm your payment.</p>
+                        <div id="orders-list"><p>Loading...</p></div>
+                    </div>
+                </section>
+
+                <!-- ============ SECURITY ============ -->
+                <section class="acc-panel" id="panel-security" hidden>
+                    <div class="acc-card">
+                        <h3 id="pw-title">Change password</h3>
+                        <form class="auth-form" id="password-form" novalidate>
+                            <div id="pw-current-row">
+                                <label for="a-pw-current">Current password</label>
+                                <div class="pw-wrap">
+                                    <input type="password" id="a-pw-current" autocomplete="current-password">
+                                    <button type="button" class="toggle-pw" aria-label="Show password">Show</button>
+                                </div>
+                            </div>
+
+                            <label for="a-pw-new">New password</label>
+                            <div class="pw-wrap">
+                                <input type="password" id="a-pw-new" autocomplete="new-password">
+                                <button type="button" class="toggle-pw" aria-label="Show password">Show</button>
+                            </div>
+                            <p class="hint">At least 8 characters.</p>
+
+                            <label for="a-pw-new2">Confirm new password</label>
+                            <input type="password" id="a-pw-new2" autocomplete="new-password">
+
+                            <p class="auth-msg" id="password-msg" role="alert"></p>
+                            <button type="submit" class="auth-btn">Save password</button>
+                        </form>
+                        <p class="hint">Forgot your current password? Log out and use <a href="Forgot.html">Forgot password</a>.</p>
+                    </div>
+
+                    <div class="acc-card danger">
+                        <h3>Delete my account</h3>
+                        <p>This removes your profile and saved addresses. Your past orders stay in the shop's records but are no longer linked to you. This cannot be undone.</p>
+                        <details>
+                            <summary>I want to delete my account</summary>
+                            <form class="auth-form" id="delete-form" novalidate>
+                                <div id="del-pw-row">
+                                    <label for="a-del-pw">Your password</label>
+                                    <input type="password" id="a-del-pw" autocomplete="current-password">
+                                </div>
+                                <label for="a-del-confirm">Type DELETE to confirm</label>
+                                <input type="text" id="a-del-confirm" autocomplete="off">
+                                <p class="auth-msg" id="delete-msg" role="alert"></p>
+                                <button type="submit" class="auth-btn danger-btn">Delete my account</button>
+                            </form>
+                        </details>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Pure Shine. All Rights Reserved.</p>
+    </footer>
+
+    <script src="auth.js"></script>
+    <script src="account.js"></script>
+
+</body>
+</html>

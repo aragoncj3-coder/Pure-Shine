@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products | Pure Shine</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .products-page { max-width: 1100px; margin: 0 auto; padding: 40px 20px; }
+        .tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0; }
+        .tools input, .tools select {
+            padding: 12px; border: 1.5px solid #1e6fd9; border-radius: 8px; font: inherit; background: #fff;
+        }
+        .tools input { flex: 1 1 240px; }
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+        .filters button {
+            padding: 10px 16px; border: 1.5px solid #1e6fd9; border-radius: 999px;
+            background: #fff; color: #1558ad; font: inherit; font-weight: 600; cursor: pointer;
+        }
+        .filters button.active, .filters button:hover { background: #1e6fd9; color: #fff; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
+        .item {
+            border: 1.5px solid #cfe0f5; border-radius: 12px; padding: 20px;
+            display: flex; flex-direction: column; gap: 8px; background: #fff;
+        }
+        .item.out { opacity: 0.6; }
+        .item .tag { font-size: 14px; color: #1558ad; }
+        .item h3 { margin: 0; }
+        .item .price { font-weight: 700; font-size: 20px; margin: 0; }
+        .stock { margin: 0; font-size: 14px; font-weight: 600; color: #1a7f4b; }
+        .stock.low { color: #b25e00; }
+        .stock.none { color: #b3261e; }
+        .item button {
+            margin-top: auto; padding: 12px; border: 0; border-radius: 8px;
+            background: #1e6fd9; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+        }
+        .item button:hover:not(:disabled) { background: #1558ad; }
+        .item button:disabled { background: #9aa7b5; cursor: not-allowed; }
+        .thumb {
+            margin: -8px -8px 4px; border-radius: 10px; overflow: hidden;
+            background: linear-gradient(160deg, #e8f1fc 0%, #cfe0f5 100%);
+            aspect-ratio: 4 / 3;
+        }
+        .thumb svg { display: block; width: 100%; height: 100%; }
+        .item.out .thumb { filter: grayscale(0.6); }
+        #empty { display: none; padding: 20px 0; }
+        #toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #1558ad; color: #fff; padding: 12px 22px; border-radius: 999px;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 10;
+        }
+        #toast.show { opacity: 1; }
+        footer { text-align: center; padding: 24px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Pure Shine</h1>
+        <p>Fresh and spotless</p>
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="Products.html">Products</a>
+            <a href="About.html">About</a>
+            <a href="Contact.html">Contact</a>
+            <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
+            <a href="Login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <main class="products-page">
+        <h2>Our Cleaning Products</h2>
+        <p>Everything you need for a fresh and spotless space.</p>
+
+        <div class="tools">
+            <label for="search" style="position:absolute; left:-9999px;">Search products</label>
+            <input type="text" id="search" placeholder="Search products...">
+            <label for="sort" style="position:absolute; left:-9999px;">Sort products</label>
+            <select id="sort">
+                <option value="default">Sort: Default</option>
+                <option value="low">Price: Low to High</option>
+                <option value="high">Price: High to Low</option>
+                <option value="name">Name: A to Z</option>
+            </select>
+        </div>
+
+        <div class="filters" id="filters">
+            <button class="active" data-cat="All">All</button>
+            <button data-cat="Kitchen">Kitchen</button>
+            <button data-cat="Floors">Floors</button>
+            <button data-cat="Bathroom">Bathroom</button>
+            <button data-cat="Laundry">Laundry</button>
+        </div>
+
+        <div class="grid" id="grid"></div>
+        <p id="empty">No products match your search. Try a different word or choose All.</p>
+    </main>
+
+    <div id="toast" role="status"></div>
+
+    <footer>
+        <p>&copy; 2026 Pure Shine. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        var API = "api/";
+        var LOW_STOCK = 5;
+        var products = [];
+        var activeCat = "All";
+
+        /* ---------- cart saved in the browser; stock comes from MySQL ---------- */
+        function load(key, fallback) {
+            try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+            catch (e) { return fallback; }
+        }
+        function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+        function getCart() { return load("pureShineCart", []).filter(function (c) { return c.id; }); }
+
+        function inCart(id) {
+            var found = getCart().find(function (c) { return c.id === id; });
+            return found ? found.qty : 0;
+        }
+        // Stock left to add = stock in the database minus what is already in your cart
+        function available(p) { return p.stock - inCart(p.id); }
+
+        function esc(text) {
+            return String(text).replace(/[&<>"']/g, function (ch) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+            });
+        }
+
+        /* ---------- product pictures (inline SVG in the site's blue palette) ---------- */
+        var C = { d: "#0b2f66", m: "#1558ad", b: "#1e6fd9", l: "#4aa3f0", p: "#e8f1fc", w: "#ffffff", s: "#cfe0f5" };
+
+        function bubbles() {
+            return '<circle cx="42" cy="48" r="9" fill="' + C.w + '" opacity=".8"/>' +
+                   '<circle cx="30" cy="72" r="5" fill="' + C.w + '" opacity=".65"/>' +
+                   '<circle cx="160" cy="40" r="6" fill="' + C.w + '" opacity=".75"/>' +
+                   '<circle cx="170" cy="84" r="10" fill="' + C.w + '" opacity=".6"/>';
+        }
+        function sparkle(x, y, r) {
+            return '<path d="M' + x + ' ' + (y - r) + ' Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y +
+                   ' Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + ' Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y +
+                   ' Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="' + C.w + '"/>';
+        }
+        function label(x, y, w, h) {
+            return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + C.p + '"/>' +
+                   '<rect x="' + (x + 8) + '" y="' + (y + 9) + '" width="' + (w - 16) + '" height="5" rx="2.5" fill="' + C.l + '"/>' +
+                   '<rect x="' + (x + 8) + '" y="' + (y + 20) + '" width="' + ((w - 16) * 0.6) + '" height="5" rx="2.5" fill="' + C.s + '"/>';
+        }
+
+        var ART = {
+            // dishwashing liquid: pump bottle
+            pump: function () {
+                return '<rect x="70" y="52" width="60" height="84" rx="16" fill="' + C.b + '"/>' +
+                    '<rect x="70" y="52" width="60" height="22" rx="12" fill="' + C.m + '"/>' +
+                    '<rect x="94" y="30" width="12" height="26" rx="3" fill="' + C.d + '"/>' +
+                    '<path d="M86 24 h30 a6 6 0 0 1 6 6 v4 h-42 v-4 a6 6 0 0 1 6 -6z" fill="' + C.d + '"/>' +
+                    '<rect x="114" y="26" width="26" height="7" rx="3.5" fill="' + C.d + '"/>' +
+                    label(78, 84, 44, 34) + bubbles();
+            },
+            // glass, window and multi-purpose cleaners: trigger spray bottle
+            spray: function () {
+                return '<rect x="64" y="64" width="62" height="74" rx="16" fill="' + C.b + '"/>' +
+                    '<rect x="80" y="46" width="30" height="22" rx="4" fill="' + C.m + '"/>' +
+                    '<path d="M76 46 v-12 a8 8 0 0 1 8 -8 h46 a6 6 0 0 1 6 6 v6 h-28 v8z" fill="' + C.d + '"/>' +
+                    '<path d="M132 34 h16 v10 h-16z" fill="' + C.d + '"/>' +
+                    '<path d="M100 56 q14 2 16 22 l-9 1 q-2 -12 -9 -14z" fill="' + C.l + '"/>' +
+                    label(72, 88, 46, 34) + sparkle(160, 56, 10) + sparkle(172, 38, 6) + sparkle(150, 28, 5);
+            },
+            // floor cleaner: mop bucket
+            bucket: function () {
+                return '<path d="M52 66 H148 L138 134 a8 8 0 0 1 -8 7 H70 a8 8 0 0 1 -8 -7z" fill="' + C.b + '"/>' +
+                    '<path d="M52 66 H148 L146 80 H54z" fill="' + C.m + '"/>' +
+                    '<path d="M56 66 Q100 14 144 66" fill="none" stroke="' + C.d + '" stroke-width="5" stroke-linecap="round"/>' +
+                    '<rect x="78" y="94" width="44" height="30" rx="6" fill="' + C.p + '"/>' +
+                    '<rect x="86" y="103" width="28" height="5" rx="2.5" fill="' + C.l + '"/>' +
+                    '<rect x="86" y="113" width="18" height="5" rx="2.5" fill="' + C.s + '"/>' +
+                    '<circle cx="64" cy="52" r="8" fill="' + C.w + '" opacity=".85"/>' +
+                    '<circle cx="82" cy="44" r="5" fill="' + C.w + '" opacity=".7"/>' +
+                    '<circle cx="138" cy="48" r="7" fill="' + C.w + '" opacity=".8"/>' +
+                    '<circle cx="154" cy="58" r="4" fill="' + C.w + '" opacity=".65"/>';
+            },
+            // toilet and bathroom cleaner: angled-neck bottle
+            angle: function () {
+                return '<rect x="68" y="58" width="58" height="80" rx="16" fill="' + C.b + '"/>' +
+                    '<rect x="84" y="40" width="26" height="22" rx="4" fill="' + C.m + '"/>' +
+                    '<path d="M97 40 V28 a6 6 0 0 1 6 -6 h30 a6 6 0 0 1 6 6 v6 a6 6 0 0 1 -6 6 h-14" fill="none" stroke="' + C.d + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>' +
+                    '<rect x="132" y="22" width="8" height="8" rx="2" fill="' + C.d + '"/>' +
+                    label(75, 84, 44, 34) + bubbles();
+            },
+            // laundry detergent: jug with handle
+            jug: function () {
+                return '<path d="M62 62 a14 14 0 0 1 14 -14 h56 a14 14 0 0 1 14 14 V128 a12 12 0 0 1 -12 12 H74 a12 12 0 0 1 -12 -12z" fill="' + C.b + '"/>' +
+                    '<rect x="84" y="30" width="36" height="22" rx="6" fill="' + C.d + '"/>' +
+                    '<rect x="74" y="56" width="22" height="12" rx="6" fill="' + C.p + '"/>' +
+                    '<rect x="62" y="62" width="76" height="22" fill="' + C.m + '" opacity=".55"/>' +
+                    '<rect x="74" y="92" width="52" height="38" rx="8" fill="' + C.p + '"/>' +
+                    '<circle cx="100" cy="106" r="7" fill="' + C.l + '"/>' +
+                    '<rect x="82" y="118" width="36" height="5" rx="2.5" fill="' + C.s + '"/>' +
+                    bubbles();
+            },
+            // fabric items, powders and anything else: box of powder with a drop
+            box: function () {
+                return '<rect x="60" y="48" width="80" height="92" rx="10" fill="' + C.b + '"/>' +
+                    '<path d="M60 48 L76 32 H124 L140 48z" fill="' + C.m + '"/>' +
+                    '<rect x="72" y="70" width="56" height="52" rx="8" fill="' + C.p + '"/>' +
+                    '<path d="M100 78 q12 14 12 22 a12 12 0 0 1 -24 0 q0 -8 12 -22z" fill="' + C.l + '"/>' +
+                    bubbles();
+            },
+            // sponges and scrubbers
+            sponge: function () {
+                return '<rect x="52" y="72" width="96" height="52" rx="12" fill="' + C.l + '"/>' +
+                    '<rect x="52" y="72" width="96" height="16" rx="8" fill="' + C.b + '"/>' +
+                    '<circle cx="78" cy="106" r="4" fill="' + C.m + '" opacity=".6"/>' +
+                    '<circle cx="104" cy="112" r="5" fill="' + C.m + '" opacity=".6"/>' +
+                    '<circle cx="128" cy="102" r="3.5" fill="' + C.m + '" opacity=".6"/>' +
+                    bubbles();
+            }
+        };
+
+        // Pick a picture from the product's name first, then from its category
+        function pictureFor(p) {
+            var n = (p.name + " " + p.cat).toLowerCase();
+            var kind;
+            if (/sponge|scrub|brush|cloth|rag/.test(n)) kind = "sponge";
+            else if (/dish|soap|liquid/.test(n) && !/laundry/.test(n)) kind = "pump";
+            else if (/glass|window|spray|multi|all.?purpose|disinfect/.test(n)) kind = "spray";
+            else if (/floor|mop|tile|wax/.test(n)) kind = "bucket";
+            else if (/toilet|bowl|bleach|bath|drain|descal/.test(n)) kind = "angle";
+            else if (/laundry|detergent|fabric|softener|wash/.test(n)) kind = "jug";
+            else if (/powder/.test(n)) kind = "box";
+            else {
+                var byCat = { Kitchen: "pump", Floors: "bucket", Bathroom: "angle", Laundry: "jug" };
+                kind = byCat[p.cat] || "spray";
+            }
+            return '<svg viewBox="0 0 200 150" role="img" aria-label="' + esc(p.name) + '" xmlns="http://www.w3.org/2000/svg">' +
+                   '<circle cx="164" cy="26" r="34" fill="#ffffff" opacity=".45"/>' +
+                   '<circle cx="30" cy="132" r="40" fill="#ffffff" opacity=".35"/>' +
+                   '<ellipse cx="100" cy="142" rx="46" ry="6" fill="#0b2f66" opacity=".12"/>' +
+                   ART[kind]() + '</svg>';
+        }
+
+        function updateCartCount() {
+            var count = getCart().reduce(function (sum, c) { return sum + c.qty; }, 0);
+            document.getElementById("cart-count").textContent = count;
+        }
+
+        function showToast(text) {
+            var t = document.getElementById("toast");
+            t.textContent = text;
+            t.classList.add("show");
+            clearTimeout(showToast.timer);
+            showToast.timer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+        }
+
+        /* ---------- load products from the database ---------- */
+        function loadProducts() {
+            fetch(API + "products.php")
+                .then(function (r) { return r.json(); })
+                .then(function (list) { products = list; render(); })
+                .catch(function () {
+                    document.getElementById("grid").innerHTML =
+                        "<p>Could not load products. Start Apache and MySQL in XAMPP, then open this page " +
+                        "from http://localhost/ (not by double-clicking the file).</p>";
+                });
+        }
+
+        function render() {
+            var term = document.getElementById("search").value.toLowerCase();
+            var sort = document.getElementById("sort").value;
+            var list = products.filter(function (p) {
+                return (activeCat === "All" || p.cat === activeCat) &&
+                       p.name.toLowerCase().indexOf(term) !== -1;
+            });
+
+            if (sort === "low") list.sort(function (a, b) { return a.price - b.price; });
+            if (sort === "high") list.sort(function (a, b) { return b.price - a.price; });
+            if (sort === "name") list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+
+            var html = "";
+            list.forEach(function (p) {
+                var left = available(p);
+                var stockText, stockClass;
+                if (left <= 0) { stockText = "Out of stock"; stockClass = "stock none"; }
+                else if (left <= LOW_STOCK) { stockText = "Only " + left + " left"; stockClass = "stock low"; }
+                else { stockText = left + " in stock"; stockClass = "stock"; }
+
+                html += '<div class="item' + (left <= 0 ? ' out' : '') + '">' +
+                    '<div class="thumb">' + pictureFor(p) + '</div>' +
+                    '<span class="tag">' + esc(p.cat) + '</span>' +
+                    '<h3>' + esc(p.name) + '</h3>' +
+                    '<p class="price">₱' + p.price.toFixed(2) + '</p>' +
+                    '<p class="' + stockClass + '">' + stockText + '</p>' +
+                    '<button data-id="' + p.id + '"' + (left <= 0 ? ' disabled' : '') + '>' +
+                    (left <= 0 ? 'Out of Stock' : 'Add to Cart') + '</button>' +
+                    '</div>';
+            });
+            document.getElementById("grid").innerHTML = html;
+            document.getElementById("empty").style.display = (products.length && !list.length) ? "block" : "none";
+        }
+
+        function addToCart(id) {
+            var p = products.find(function (x) { return x.id === id; });
+            if (!p || available(p) <= 0) { showToast("Sorry, this item is out of stock"); return; }
+            var cart = getCart();
+            var found = cart.find(function (c) { return c.id === id; });
+            if (found) { found.qty++; }
+            else { cart.push({ id: p.id, name: p.name, price: p.price, qty: 1 }); }
+            save("pureShineCart", cart);
+            render();
+            updateCartCount();
+            showToast(p.name + " added to cart");
+        }
+
+        document.getElementById("search").addEventListener("input", render);
+        document.getElementById("sort").addEventListener("change", render);
+
+        document.getElementById("filters").addEventListener("click", function (e) {
+            if (e.target.tagName !== "BUTTON") return;
+            activeCat = e.target.getAttribute("data-cat");
+            document.querySelectorAll("#filters button").forEach(function (b) {
+                b.classList.toggle("active", b === e.target);
+            });
+            render();
+        });
+
+        document.getElementById("grid").addEventListener("click", function (e) {
+            var id = parseInt(e.target.getAttribute("data-id"), 10);
+            if (id && !e.target.disabled) addToCart(id);
+        });
+
+        loadProducts();
+        updateCartCount();
+    </script>
+
+    <script src="auth.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in | Pure Shine</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Pure Shine</h1>
+        <p>Fresh and spotless</p>
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="Products.html">Products</a>
+            <a href="About.html">About</a>
+            <a href="Contact.html">Contact</a>
+            <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
+            <a href="Login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <main class="auth-wrap">
+        <section class="auth-card">
+            <h2>Welcome back</h2>
+            <p class="sub">Log in to check out faster and keep track of your orders.</p>
+
+            <div id="google-btn"></div>
+            <p class="auth-msg" id="google-msg" role="alert"></p>
+
+            <div class="divider">or log in with your email or mobile number</div>
+
+            <form class="auth-form" id="login-form" novalidate>
+                <label for="identifier">Email or mobile number</label>
+                <input type="text" id="identifier" autocomplete="username" placeholder="you@email.com or 0917 123 4567">
+
+                <label for="password">Password</label>
+                <div class="pw-wrap">
+                    <input type="password" id="password" autocomplete="current-password">
+                    <button type="button" class="toggle-pw" aria-label="Show password">Show</button>
+                </div>
+
+                <p class="auth-msg" id="login-msg" role="alert"></p>
+                <button type="submit" class="auth-btn">Log in</button>
+            </form>
+
+            <div class="auth-links">
+                <a href="Forgot.html">Forgot password?</a>
+                <a href="Signup.html">Create an account</a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Pure Shine. All Rights Reserved.</p>
+    </footer>
+
+    <script src="auth.js"></script>
+
+</body>
+</html>

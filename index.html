@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pure Shine | Cleaning Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Pure Shine</h1>
+        <p>Fresh and spotless</p>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="Products.html">Products</a>
+            <a href="About.html">About</a>
+            <a href="Contact.html">Contact</a>
+            <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
+            <a href="Login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <section class="hero" id="home">
+        <h2>Pure and Shine</h2>
+        <h3>All-purpose cleaning shop</h3>
+        <p>Clean and professional</p>
+        <a href="Products.html" class="btn">Shop Now</a>
+    </section>
+
+    <section class="about" id="about">
+        <h2>About Pure Shine</h2>
+        <p>
+            Pure Shine is an all-purpose cleaning shop
+            dedicated to providing quality cleaning
+            products for a fresh and spotless environment.
+        </p>
+        <a href="About.html" class="btn">Learn more</a>
+    </section>
+
+    <section class="contact" id="contact">
+        <h2>Contact Us</h2>
+        <p>Email: pureshine@example.com</p>
+        <p>Thank you for choosing Pure Shine!</p>
+        <a href="Contact.html" class="btn">Send us a message</a>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 Pure Shine. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        // Show how many items are in the cart
+        try {
+            var cart = JSON.parse(localStorage.getItem("pureShineCart")) || [];
+            document.getElementById("cart-count").textContent =
+                cart.reduce(function (sum, item) { return sum + item.qty; }, 0);
+        } catch (e) {}
+    </script>
+
+    <script src="auth.js"></script>
+
+</body>
+</html>

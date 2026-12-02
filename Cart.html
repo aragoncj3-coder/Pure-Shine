@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart | Pure Shine</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .cart-page { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+        .cart-row {
+            display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+            justify-content: space-between; padding: 14px 0; border-bottom: 1px solid #cfe0f5;
+        }
+        .cart-row .name { flex: 1 1 180px; font-weight: 600; }
+        .qty { display: flex; align-items: center; gap: 10px; }
+        .qty button, .remove {
+            min-width: 36px; min-height: 36px; border: 1.5px solid #1e6fd9; border-radius: 8px;
+            background: #fff; color: #1558ad; font: inherit; font-weight: 700; cursor: pointer;
+        }
+        .qty button:hover, .remove:hover { background: #e8f1fc; }
+        .cart-total { font-size: 24px; font-weight: 700; margin: 20px 0; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .actions button, .actions a {
+            padding: 12px 22px; border-radius: 8px; border: 1.5px solid #1e6fd9;
+            font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block;
+            background: #fff; color: #1558ad;
+        }
+        .actions .primary { background: #1e6fd9; color: #fff; }
+        .actions .primary:hover { background: #1558ad; }
+        .actions button:not(.primary):hover, .actions a:hover { background: #e8f1fc; }
+        #order-msg {
+            display: none; margin-bottom: 20px; padding: 16px; border-radius: 10px;
+            background: #e6f4ec; color: #14613a; font-weight: 600;
+        }
+        #checkout-box { display: none; margin-top: 32px; border: 1.5px solid #1e6fd9; border-radius: 12px; padding: 24px; }
+        #checkout-box h2 { margin-top: 0; }
+        #checkout-form { display: flex; flex-direction: column; gap: 6px; }
+        #checkout-form label { font-weight: 600; margin-top: 10px; }
+        #checkout-form input[type="text"], #checkout-form input[type="tel"], #checkout-form textarea {
+            padding: 12px; border: 1.5px solid #1e6fd9; border-radius: 8px; font: inherit; width: 100%; box-sizing: border-box;
+        }
+        #checkout-form fieldset { border: 1.5px solid #cfe0f5; border-radius: 10px; margin: 14px 0 0; padding: 12px 16px; }
+        #checkout-form fieldset label { display: block; margin: 8px 0; font-weight: 500; }
+        #gcash-panel { margin-top: 12px; padding: 18px; border-radius: 10px; background: #e8f1fc; }
+        #gcash-panel ol { margin: 8px 0 14px 18px; padding: 0; line-height: 1.7; }
+        #gcash-panel .pay-line { margin: 4px 0; }
+        #qr { display: block; max-width: 200px; width: 100%; margin: 12px 0; border-radius: 8px; background: #fff; }
+        #form-error { color: #b3261e; font-weight: 600; margin: 8px 0 0; min-height: 1.2em; }
+        #checkout-form .place { margin-top: 12px; padding: 14px; border: 0; border-radius: 8px; background: #1e6fd9; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        #checkout-form .place:hover { background: #1558ad; }
+        #order-msg { white-space: pre-line; }
+        #gcash-panel .hint { margin: 6px 0 0; font-size: 14px; color: #4b6580; }
+        #gcash-panel .note { margin: 16px 0 0; padding: 12px 14px; border-radius: 8px; background: #fff; font-size: 14px; line-height: 1.6; }
+        #gcash-panel details { margin-top: 14px; background: #fff; border-radius: 8px; padding: 12px 14px; }
+        #gcash-panel summary { cursor: pointer; font-weight: 600; color: #1558ad; }
+        #gcash-panel details ul { margin: 10px 0 0 18px; padding: 0; font-size: 14px; line-height: 1.7; }
+        #ref { letter-spacing: 0.5px; }
+        .reset { margin-top: 32px; font-size: 14px; }
+        .reset button { background: none; border: 0; color: #1558ad; text-decoration: underline; cursor: pointer; font: inherit; }
+        #toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #1558ad; color: #fff; padding: 12px 22px; border-radius: 999px;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 10;
+        }
+        #toast.show { opacity: 1; }
+        footer { text-align: center; padding: 24px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Pure Shine</h1>
+        <p>Fresh and spotless</p>
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="Products.html">Products</a>
+            <a href="About.html">About</a>
+            <a href="Contact.html">Contact</a>
+            <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
+            <a href="Login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <main class="cart-page">
+        <h2>Shopping Cart</h2>
+        <p id="order-msg" role="status">Order placed. Thank you for shopping at Pure Shine!</p>
+
+        <div id="cart-list"></div>
+        <p class="cart-total">Total: ₱<span id="total">0.00</span></p>
+
+        <div class="actions">
+            <button class="primary" id="checkout">Checkout</button>
+            <button id="clear">Clear Cart</button>
+            <a href="Products.html">Continue shopping</a>
+        </div>
+
+        <section id="checkout-box">
+            <h2>Checkout</h2>
+            <form id="checkout-form" novalidate>
+                <label for="cname">Full name</label>
+                <input type="text" id="cname" autocomplete="name">
+
+                <label for="cphone">Mobile number</label>
+                <input type="tel" id="cphone" autocomplete="tel" placeholder="09XX XXX XXXX">
+
+                <label for="caddress">Delivery address</label>
+                <textarea id="caddress" rows="3" autocomplete="street-address"></textarea>
+
+                <fieldset>
+                    <legend>Payment method</legend>
+                    <label><input type="radio" name="pay" value="GCash" checked> GCash</label>
+                    <label><input type="radio" name="pay" value="Cash on Delivery"> Cash on Delivery</label>
+                </fieldset>
+
+                <div id="gcash-panel">
+                    <strong>Pay with GCash</strong>
+                    <ol>
+                        <li>Open the GCash app, tap <strong>Send Money</strong>, then <strong>Express Send</strong>.</li>
+                        <li>Enter our GCash number and the exact amount shown below.</li>
+                        <li>Tap <strong>Send</strong> and wait for the payment receipt to appear.</li>
+                        <li>Copy the <strong>Ref No.</strong> from that receipt and paste it in the box below.</li>
+                    </ol>
+                    <p class="pay-line">GCash number: <strong>[09XX XXX XXXX]</strong></p>
+                    <p class="pay-line">Account name: <strong>[YOUR NAME]</strong></p>
+                    <p class="pay-line">Amount to send: <strong>₱<span id="gcash-amount">0.00</span></strong></p>
+                    <img id="qr" src="gcash-qr.png" alt="GCash QR code for Pure Shine" onerror="this.style.display='none'">
+
+                    <label for="ref">GCash reference number</label>
+                    <input type="text" id="ref" inputmode="numeric" maxlength="20" autocomplete="off"
+                           placeholder="Example: 1234 567 890123" aria-describedby="ref-help">
+                    <p class="hint" id="ref-help">Numbers only. It is usually 13 digits. Spaces are fine.</p>
+
+                    <details>
+                        <summary>Where do I find my reference number?</summary>
+                        <ul>
+                            <li>Right after you pay, GCash shows a receipt. The number beside <strong>Ref No.</strong> is your reference number.</li>
+                            <li>Closed the receipt? Open GCash, tap <strong>Transactions</strong> on the home screen, tap your payment to us, and you will see <strong>Ref No.</strong> there.</li>
+                            <li>You can also take a screenshot of the receipt and keep it until your order arrives.</li>
+                            <li>Screens can look a little different between app versions, but the label is always <strong>Ref No.</strong></li>
+                        </ul>
+                    </details>
+
+                    <p class="note"><strong>Why we ask for it:</strong> we match this number to the payment in our GCash history before we confirm your order. Send the exact amount, or we may not be able to match it. Your order is saved as <em>Waiting for payment check</em> until we confirm.</p>
+                </div>
+
+                <p id="form-error" role="alert"></p>
+                <button type="submit" class="place">Place order</button>
+            </form>
+        </section>
+    </main>
+
+    <div id="toast" role="status"></div>
+
+    <footer>
+        <p>&copy; 2026 Pure Shine. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        var API = "api/";
+        var products = [];
+
+        function load(key, fallback) {
+            try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+            catch (e) { return fallback; }
+        }
+        function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+        function getCart() { return load("pureShineCart", []).filter(function (c) { return c.id; }); }
+
+        function esc(text) {
+            return String(text).replace(/[&<>"']/g, function (ch) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+            });
+        }
+
+        function stockOf(id) {
+            var p = products.find(function (x) { return x.id === id; });
+            return p ? p.stock : 0;
+        }
+
+        function updateCartCount() {
+            var count = getCart().reduce(function (sum, c) { return sum + c.qty; }, 0);
+            document.getElementById("cart-count").textContent = count;
+        }
+
+        function showToast(text) {
+            var t = document.getElementById("toast");
+            t.textContent = text;
+            t.classList.add("show");
+            clearTimeout(showToast.timer);
+            showToast.timer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+        }
+
+        /* ---------- keep the cart in step with the database ---------- */
+        function loadProducts() {
+            return fetch(API + "products.php")
+                .then(function (r) { return r.json(); })
+                .then(function (list) {
+                    products = list;
+                    // Update prices and names, and trim quantities to the stock we have
+                    var cart = getCart().filter(function (c) {
+                        return products.some(function (p) { return p.id === c.id; });
+                    }).map(function (c) {
+                        var p = products.find(function (x) { return x.id === c.id; });
+                        return { id: c.id, name: p.name, price: p.price, qty: Math.min(c.qty, p.stock) };
+                    }).filter(function (c) { return c.qty > 0; });
+                    save("pureShineCart", cart);
+                    renderCart();
+                })
+                .catch(function () {
+                    showToast("Could not reach the shop. Is XAMPP running?");
+                });
+        }
+
+        function renderCart() {
+            var cart = getCart();
+            var total = 0, html = "";
+
+            if (!cart.length) {
+                html = '<p>Your cart is empty. <a href="Products.html">Browse our products</a> to get started.</p>';
+            }
+            cart.forEach(function (c) {
+                total += c.price * c.qty;
+                html += '<div class="cart-row">' +
+                    '<span class="name">' + esc(c.name) + '</span>' +
+                    '<span class="qty">' +
+                        '<button aria-label="Decrease quantity" data-act="minus" data-id="' + c.id + '">-</button>' +
+                        '<span>' + c.qty + '</span>' +
+                        '<button aria-label="Increase quantity" data-act="plus" data-id="' + c.id + '">+</button>' +
+                    '</span>' +
+                    '<span>₱' + (c.price * c.qty).toFixed(2) + '</span>' +
+                    '<button class="remove" aria-label="Remove ' + esc(c.name) + '" data-act="remove" data-id="' + c.id + '">x</button>' +
+                    '</div>';
+            });
+            document.getElementById("cart-list").innerHTML = html;
+            document.getElementById("total").textContent = total.toFixed(2);
+            document.getElementById("gcash-amount").textContent = total.toFixed(2);
+            if (!cart.length) document.getElementById("checkout-box").style.display = "none";
+            updateCartCount();
+        }
+
+        function changeQty(id, delta) {
+            var cart = getCart();
+            var found = cart.find(function (c) { return c.id === id; });
+            if (!found) return;
+            if (delta > 0 && found.qty + 1 > stockOf(id)) { showToast("No more stock for " + found.name); return; }
+            found.qty += delta;
+            save("pureShineCart", cart.filter(function (c) { return c.qty > 0; }));
+            renderCart();
+        }
+
+        function removeItem(id) {
+            save("pureShineCart", getCart().filter(function (c) { return c.id !== id; }));
+            renderCart();
+        }
+
+        document.getElementById("cart-list").addEventListener("click", function (e) {
+            var act = e.target.getAttribute("data-act");
+            var id = parseInt(e.target.getAttribute("data-id"), 10);
+            if (!act) return;
+            if (act === "plus") changeQty(id, 1);
+            if (act === "minus") changeQty(id, -1);
+            if (act === "remove") removeItem(id);
+        });
+
+        document.getElementById("clear").addEventListener("click", function () {
+            save("pureShineCart", []);
+            document.getElementById("order-msg").style.display = "none";
+            renderCart();
+            showToast("Cart cleared");
+        });
+
+        /* ---------- checkout ---------- */
+        document.getElementById("checkout").addEventListener("click", function () {
+            if (!getCart().length) { showToast("Your cart is empty"); return; }
+            var box = document.getElementById("checkout-box");
+            box.style.display = "block";
+            box.scrollIntoView({ behavior: "smooth" });
+        });
+
+        function togglePayment() {
+            var method = document.querySelector('input[name="pay"]:checked').value;
+            document.getElementById("gcash-panel").style.display = (method === "GCash") ? "block" : "none";
+        }
+        document.querySelectorAll('input[name="pay"]').forEach(function (r) {
+            r.addEventListener("change", togglePayment);
+        });
+        togglePayment();
+
+        // Tidy the reference number as it is typed: 1234 567 890123
+        document.getElementById("ref").addEventListener("input", function () {
+            var d = this.value.replace(/\D/g, "").slice(0, 16);
+            var parts = [d.slice(0, 4), d.slice(4, 7), d.slice(7)].filter(Boolean);
+            this.value = parts.join(" ");
+        });
+
+        // Placing the order sends it to MySQL, which also takes the items off the stock
+        document.getElementById("checkout-form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var form = this;
+            var cart = getCart();
+            var err = document.getElementById("form-error");
+            var btn = form.querySelector(".place");
+            if (!cart.length) { showToast("Your cart is empty"); return; }
+
+            var name = document.getElementById("cname").value.trim();
+            var phone = document.getElementById("cphone").value.trim();
+            var address = document.getElementById("caddress").value.trim();
+            var method = document.querySelector('input[name="pay"]:checked').value;
+            var ref = document.getElementById("ref").value.replace(/\s/g, "");
+
+            if (!name || !phone || !address) { err.textContent = "Please fill in your name, mobile number and address."; return; }
+            if (!/^[0-9+\s-]{10,15}$/.test(phone)) { err.textContent = "Enter a valid mobile number."; return; }
+            if (method === "GCash" && !/^[0-9]{10,16}$/.test(ref)) {
+                err.textContent = "Enter the Ref No. from your GCash receipt. It is numbers only, usually 13 digits.";
+                return;
+            }
+            err.textContent = "";
+            btn.disabled = true;
+            btn.textContent = "Placing order...";
+
+            fetch(API + "order.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    name: name, phone: phone, address: address, method: method, ref: ref,
+                    items: cart.map(function (c) { return { id: c.id, qty: c.qty }; })
+                })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data.ok) {
+                    err.textContent = data.error || "Something went wrong. Please try again.";
+                    loadProducts();
+                    return;
+                }
+                save("pureShineCart", []);
+                var msg = document.getElementById("order-msg");
+                msg.textContent = "Order " + data.order_code + " placed. Thank you, " + name + "!\n" +
+                    "Total: ₱" + Number(data.total).toFixed(2) + " (" + method + ")\n" +
+                    (method === "GCash"
+                        ? "Reference no. " + ref + ". We will check your GCash payment and confirm your order."
+                        : "Please prepare the exact amount for delivery.");
+                msg.style.display = "block";
+                document.getElementById("checkout-box").style.display = "none";
+                form.reset();
+                togglePayment();
+                renderCart();
+                loadProducts();
+                msg.scrollIntoView({ behavior: "smooth" });
+            })
+            .catch(function () {
+                err.textContent = "Cannot reach the shop server. Start Apache and MySQL in XAMPP and open this page from http://localhost/.";
+            })
+            .then(function () {
+                btn.disabled = false;
+                btn.textContent = "Place order";
+            });
+        });
+
+        renderCart();
+        loadProducts();
+    </script>
+
+    <script src="auth.js"></script>
+
+</body>
+</html>

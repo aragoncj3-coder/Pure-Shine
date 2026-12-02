@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | Pure Shine</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f3f7fc; color: #1b2a3a; }
+        header { background: #1e6fd9; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        header h1 { margin: 0; font-size: 1.3rem; }
+        header a { color: #fff; margin-left: 16px; text-decoration: none; font-weight: 600; }
+        nav.tabs { display: flex; gap: 6px; padding: 14px 24px 0; flex-wrap: wrap; }
+        nav.tabs button { border: 0; background: #dbe8f8; color: #1558ad; padding: 10px 18px; border-radius: 8px 8px 0 0; font: inherit; font-weight: 600; cursor: pointer; }
+        nav.tabs button.active { background: #fff; }
+        main { background: #fff; margin: 0 24px 24px; padding: 24px; border-radius: 0 10px 10px 10px; min-height: 300px; }
+        h2 { margin-top: 0; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+        .card { border: 1.5px solid #1e6fd9; border-radius: 10px; padding: 16px; }
+        .card b { display: block; font-size: 1.6rem; color: #1558ad; }
+        .card.warn { border-color: #d97b1e; } .card.warn b { color: #b35f0f; }
+        table { width: 100%; border-collapse: collapse; }
+        .scroll { overflow-x: auto; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e3ebf5; vertical-align: top; }
+        th { color: #1558ad; font-size: .85rem; }
+        input, select, textarea { padding: 9px; border: 1.5px solid #1e6fd9; border-radius: 8px; font: inherit; }
+        button.btn { padding: 9px 16px; border: 0; border-radius: 8px; background: #1e6fd9; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        button.btn:hover { background: #1558ad; }
+        button.btn.sec { background: #e8f1fc; color: #1558ad; }
+        button.btn.del { background: #c93a3a; }
+        button.btn.small { padding: 5px 10px; font-size: .85rem; }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
+        .row label { display: flex; flex-direction: column; font-weight: 600; font-size: .85rem; gap: 4px; }
+        .msg { font-weight: 600; min-height: 1.2em; color: #1558ad; }
+        .msg.err { color: #c93a3a; }
+        .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; background: #e8f1fc; color: #1558ad; font-size: .8rem; font-weight: 600; }
+        .pill.wait { background: #fff1de; color: #a35a0a; }
+        .pill.ok { background: #e1f6e6; color: #1b7a34; }
+        .pill.bad { background: #fde4e4; color: #b02a2a; }
+        details.order { border: 1px solid #d5e2f3; border-radius: 10px; margin-bottom: 10px; }
+        details.order summary { padding: 12px 14px; cursor: pointer; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+        details.order .body { padding: 0 14px 14px; }
+        .message-box { border: 1px solid #d5e2f3; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+        .message-box.unread { border: 2px solid #1e6fd9; background: #f5f9ff; }
+        .message-box p { white-space: pre-wrap; margin: 8px 0; }
+        #denied { text-align: center; padding: 60px 20px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Pure Shine Admin</h1>
+    <div><a href="index.html">View shop</a><a href="#" id="logout">Log out</a></div>
+</header>
+
+<div id="denied" hidden>
+    <h2>Admins only</h2>
+    <p>Please <a href="Login.html">log in</a> with an admin account.</p>
+</div>
+
+<div id="app" hidden>
+    <nav class="tabs" id="tabs">
+        <button class="active" data-tab="dashboard">Dashboard</button>
+        <button data-tab="orders">Orders</button>
+        <button data-tab="products">Products</button>
+        <button data-tab="messages">Messages</button>
+        <button data-tab="customers">Customers</button>
+    </nav>
+    <main id="view"></main>
+</div>
+
+<script>
+var API = "api/admin.php";
+var STATUSES = [];
+var products = [];
+var view = document.getElementById("view");
+
+function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+}
+function peso(n) { return "\u20B1" + Number(n).toFixed(2); }
+function call(action, data) {
+    var payload = Object.assign({ action: action }, data || {});
+    return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+        .then(function (r) { return r.json(); })
+        .catch(function () { return { ok: false, error: "Cannot reach the server. Is XAMPP running?" }; });
+}
+function pill(status) {
+    var cls = /Waiting|To be paid/.test(status) ? "wait" : (status === "Cancelled" ? "bad" : (/Delivered|confirmed/.test(status) ? "ok" : ""));
+    return '<span class="pill ' + cls + '">' + esc(status) + "</span>";
+}
+function setMsg(id, text, err) {
+    var el = document.getElementById(id);
+    if (el) { el.textContent = text; el.className = "msg" + (err ? " err" : ""); }
+}
+
+/* ---------- start ---------- */
+call("me").then(function (r) {
+    if (!r.ok || !r.admin) { document.getElementById("denied").hidden = false; return; }
+    STATUSES = r.statuses;
+    document.getElementById("app").hidden = false;
+    show("dashboard");
+});
+
+document.getElementById("tabs").addEventListener("click", function (e) {
+    var t = e.target.getAttribute("data-tab");
+    if (t) { show(t); }
+});
+document.getElementById("logout").addEventListener("click", function (e) {
+    e.preventDefault();
+    fetch("api/auth.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) })
+        .then(function () { location.href = "Login.html"; });
+});
+
+function show(tab) {
+    Array.prototype.forEach.call(document.querySelectorAll("#tabs button"), function (b) {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+    });
+    view.innerHTML = "<p>Loading...</p>";
+    ({ dashboard: dashboard, orders: orders, products: productsTab, messages: messages, customers: customers })[tab]();
+}
+
+/* ---------- dashboard ---------- */
+function dashboard() {
+    call("stats").then(function (r) {
+        if (!r.ok) { view.innerHTML = '<p class="msg err">' + esc(r.error) + "</p>"; return; }
+        var s = r.stats;
+        function c(label, val, warn) { return '<div class="card' + (warn ? " warn" : "") + '"><b>' + val + "</b>" + label + "</div>"; }
+        view.innerHTML = "<h2>Dashboard</h2>" +
+            '<div class="cards">' +
+            c("Orders today", s.orders_today) +
+            c("Payments to check", s.to_check, s.to_check > 0) +
+            c("Open orders", s.open_orders) +
+            c("Total sales (not cancelled)", peso(s.sales)) +
+            c("Low stock (5 or less)", s.low_stock, s.low_stock > 0) +
+            c("Unread messages", s.unread_messages, s.unread_messages > 0) +
+            c("Customers", s.customers) +
+            "</div>";
+    });
+}
+
+/* ---------- orders ---------- */
+function orders(filter) {
+    filter = filter || "";
+    call("orders", { status: filter }).then(function (r) {
+        if (!r.ok) { view.innerHTML = '<p class="msg err">' + esc(r.error) + "</p>"; return; }
+        var opts = '<option value="">All statuses</option>' + STATUSES.map(function (s) {
+            return '<option' + (s === filter ? " selected" : "") + ">" + esc(s) + "</option>";
+        }).join("");
+        var html = "<h2>Orders</h2>" +
+            '<div class="row"><label>Show<select id="order-filter">' + opts + "</select></label></div>" +
+            '<p class="msg" id="order-msg"></p>';
+        if (!r.orders.length) { html += "<p>No orders found.</p>"; }
+        r.orders.forEach(function (o) {
+            var items = o.items.map(function (i) {
+                return "<tr><td>" + esc(i.name) + "</td><td>" + i.qty + "</td><td>" + peso(i.price) + "</td><td>" + peso(i.price * i.qty) + "</td></tr>";
+            }).join("");
+            var sel = STATUSES.map(function (s) {
+                return '<option' + (s === o.status ? " selected" : "") + ">" + esc(s) + "</option>";
+            }).join("");
+            html += '<details class="order"><summary><strong>' + esc(o.code) + "</strong><span>" + esc(o.customer) +
+                "</span><span>" + peso(o.total) + "</span>" + pill(o.status) + "<small>" + esc(o.date) + "</small></summary>" +
+                '<div class="body"><p><b>Phone:</b> ' + esc(o.phone) + "<br><b>Address:</b> " + esc(o.address) +
+                "<br><b>Payment:</b> " + esc(o.payment) + (o.gcash_ref ? " (GCash ref: " + esc(o.gcash_ref) + ")" : "") + "</p>" +
+                '<div class="scroll"><table><tr><th>Item</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr>' + items + "</table></div>" +
+                '<div class="row" style="margin-top:12px"><label>Change status<select data-status-for="' + esc(o.code) + '">' + sel + "</select></label>" +
+                '<button class="btn" data-save-status="' + esc(o.code) + '">Save status</button></div></div></details>';
+        });
+        view.innerHTML = html;
+        document.getElementById("order-filter").onchange = function () { orders(this.value); };
+        Array.prototype.forEach.call(view.querySelectorAll("[data-save-status]"), function (b) {
+            b.onclick = function () {
+                var code = b.getAttribute("data-save-status");
+                var status = view.querySelector('[data-status-for="' + code + '"]').value;
+                if (status === "Cancelled" && !confirm("Cancel this order? The items go back into stock and this cannot be undone.")) { return; }
+                call("order_status", { code: code, status: status }).then(function (res) {
+                    if (res.ok) { orders(filter); } else { setMsg("order-msg", res.error, true); window.scrollTo(0, 0); }
+                });
+            };
+        });
+    });
+}
+
+/* ---------- products ---------- */
+function productsTab() {
+    call("products").then(function (r) {
+        if (!r.ok) { view.innerHTML = '<p class="msg err">' + esc(r.error) + "</p>"; return; }
+        products = r.products;
+        var rows = products.map(function (p) {
+            return "<tr><td>" + p.id + "</td><td>" + esc(p.name) + "</td><td>" + esc(p.category) + "</td><td>" + peso(p.price) + "</td><td" +
+                (p.stock <= 5 ? ' style="color:#b35f0f;font-weight:700"' : "") + ">" + p.stock + "</td>" +
+                '<td><button class="btn small sec" data-edit="' + p.id + '">Edit</button> ' +
+                '<button class="btn small del" data-del="' + p.id + '">Delete</button></td></tr>';
+        }).join("");
+        view.innerHTML = "<h2>Products</h2>" +
+            '<div class="row"><input type="hidden" id="p-id">' +
+            '<label>Name<input id="p-name" maxlength="150"></label>' +
+            '<label>Category<input id="p-cat" maxlength="100"></label>' +
+            '<label>Price<input id="p-price" type="number" min="0" step="0.01" style="width:110px"></label>' +
+            '<label>Stock<input id="p-stock" type="number" min="0" step="1" style="width:90px"></label>' +
+            '<button class="btn" id="p-save">Add product</button>' +
+            '<button class="btn sec" id="p-clear" hidden>Cancel edit</button></div>' +
+            '<p class="msg" id="p-msg"></p>' +
+            '<div class="scroll"><table><tr><th>ID</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr>' + rows + "</table></div>";
+
+        function clear() {
+            ["p-id", "p-name", "p-cat", "p-price", "p-stock"].forEach(function (i) { document.getElementById(i).value = ""; });
+            document.getElementById("p-save").textContent = "Add product";
+            document.getElementById("p-clear").hidden = true;
+        }
+        document.getElementById("p-clear").onclick = clear;
+        document.getElementById("p-save").onclick = function () {
+            call("product_save", {
+                id: document.getElementById("p-id").value,
+                name: document.getElementById("p-name").value,
+                category: document.getElementById("p-cat").value,
+                price: document.getElementById("p-price").value,
+                stock: document.getElementById("p-stock").value
+            }).then(function (res) {
+                if (res.ok) { productsTab(); } else { setMsg("p-msg", res.error, true); }
+            });
+        };
+        Array.prototype.forEach.call(view.querySelectorAll("[data-edit]"), function (b) {
+            b.onclick = function () {
+                var p = products.filter(function (x) { return x.id == b.getAttribute("data-edit"); })[0];
+                document.getElementById("p-id").value = p.id;
+                document.getElementById("p-name").value = p.name;
+                document.getElementById("p-cat").value = p.category;
+                document.getElementById("p-price").value = p.price;
+                document.getElementById("p-stock").value = p.stock;
+                document.getElementById("p-save").textContent = "Save changes";
+                document.getElementById("p-clear").hidden = false;
+                window.scrollTo(0, 0);
+            };
+        });
+        Array.prototype.forEach.call(view.querySelectorAll("[data-del]"), function (b) {
+            b.onclick = function () {
+                if (!confirm("Delete this product?")) { return; }
+                call("product_delete", { id: b.getAttribute("data-del") }).then(function (res) {
+                    if (res.ok) { productsTab(); } else { setMsg("p-msg", res.error, true); window.scrollTo(0, 0); }
+                });
+            };
+        });
+    });
+}
+
+/* ---------- messages ---------- */
+function messages() {
+    call("messages").then(function (r) {
+        if (!r.ok) { view.innerHTML = '<p class="msg err">' + esc(r.error) + "</p>"; return; }
+        var html = "<h2>Messages</h2>";
+        if (!r.messages.length) { html += "<p>No messages yet.</p>"; }
+        r.messages.forEach(function (m) {
+            html += '<div class="message-box' + (m.is_read ? "" : " unread") + '"><b>' + esc(m.name) + "</b> &lt;" + esc(m.email) + "&gt; <small>" + esc(m.created_at) + "</small><p>" + esc(m.message) + "</p>" +
+                '<a class="btn small" style="text-decoration:none;display:inline-block" href="mailto:' + esc(m.email) + '">Reply by email</a> ' +
+                '<button class="btn small sec" data-read="' + m.id + '" data-to="' + (m.is_read ? 0 : 1) + '">' + (m.is_read ? "Mark unread" : "Mark read") + "</button> " +
+                '<button class="btn small del" data-mdel="' + m.id + '">Delete</button></div>';
+        });
+        view.innerHTML = html;
+        Array.prototype.forEach.call(view.querySelectorAll("[data-read]"), function (b) {
+            b.onclick = function () { call("message_read", { id: b.getAttribute("data-read"), read: b.getAttribute("data-to") === "1" }).then(messages); };
+        });
+        Array.prototype.forEach.call(view.querySelectorAll("[data-mdel]"), function (b) {
+            b.onclick = function () { if (confirm("Delete this message?")) { call("message_delete", { id: b.getAttribute("data-mdel") }).then(messages); } };
+        });
+    });
+}
+
+/* ---------- customers ---------- */
+function customers() {
+    call("customers").then(function (r) {
+        if (!r.ok) { view.innerHTML = '<p class="msg err">' + esc(r.error) + "</p>"; return; }
+        var rows = r.customers.map(function (c) {
+            return "<tr><td>" + esc(c.name) + "</td><td>" + esc(c.email || "-") + "</td><td>" + esc(c.phone || "-") + "</td><td>" + c.orders + "</td><td>" + esc(c.created_at) + "</td></tr>";
+        }).join("");
+        view.innerHTML = "<h2>Customers</h2>" + (rows ? '<div class="scroll"><table><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Orders</th><th>Joined</th></tr>' + rows + "</table></div>" : "<p>No customers yet.</p>");
+    });
+}
+</script>
+</body>
+</html>
