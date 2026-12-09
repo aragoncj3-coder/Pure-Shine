@@ -23,7 +23,7 @@
         })
         .then(function (r) { return r.json(); })
         .then(function (r) {
-            if (r && r.login) { location.href = "Login.html?next=Account.html"; }
+            if (r && r.login) { location.href = "login.html?next=Account.html"; }
             return r;
         })
         .catch(function () {

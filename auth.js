@@ -112,7 +112,7 @@
                 link.appendChild(avatar);
                 link.appendChild(nm);
             } else {
-                link.href = "Login.html";
+                link.href = "login.html";
             }
         }
 

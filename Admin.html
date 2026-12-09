@@ -55,7 +55,7 @@
 
 <div id="denied" hidden>
     <h2>Admins only</h2>
-    <p>Please <a href="Login.html">log in</a> with an admin account.</p>
+    <p>Please <a href="login.html">log in</a> with an admin account.</p>
 </div>
 
 <div id="app" hidden>
@@ -111,7 +111,7 @@ document.getElementById("tabs").addEventListener("click", function (e) {
 document.getElementById("logout").addEventListener("click", function (e) {
     e.preventDefault();
     fetch("api/auth.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) })
-        .then(function () { location.href = "Login.html"; });
+        .then(function () { location.href = "login.html"; });
 });
 
 function show(tab) {

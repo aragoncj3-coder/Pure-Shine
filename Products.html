@@ -64,7 +64,7 @@
             <a href="About.html">About</a>
             <a href="Contact.html">Contact</a>
             <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
-            <a href="Login.html" id="auth-link">Login</a>
+            <a href="login.html" id="auth-link">login</a>
         </nav>
     </header>
 
@@ -109,7 +109,7 @@
         var activeCat = "All";
         var loggedIn = null; // null = still checking, true or false once the server answers
 
-        function checkLogin() {
+        function checklogin() {
             fetch(API + "auth.php", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -318,7 +318,7 @@
             if (loggedIn !== true) {
                 if (loggedIn === false) {
                     showToast("Please log in to add items to your cart");
-                    setTimeout(function () { location.href = "Login.html"; }, 1300);
+                    setTimeout(function () { location.href = "login.html"; }, 1300);
                 } else {
                     showToast("One moment, checking your login...");
                 }
@@ -353,7 +353,7 @@
         });
 
         loadProducts();
-        checkLogin();
+        checklogin();
         updateCartCount();
     </script>
 
