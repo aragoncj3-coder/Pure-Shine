@@ -2,12 +2,11 @@
 // ------------------------------------------------------------
 // Pure Shine settings
 // ------------------------------------------------------------
-// Database: reads Railway variables, falls back to XAMPP defaults locally
-$DB_HOST = getenv('DB_HOST') ?: 'localhost';
-$DB_PORT = getenv('DB_PORT') ?: '3306';
-$DB_NAME = getenv('DB_NAME') ?: 'pure_shine';
-$DB_USER = getenv('DB_USER') ?: 'root';
-$DB_PASS = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
+// Database (XAMPP defaults, this shop runs on localhost only)
+$DB_HOST = 'localhost';
+$DB_NAME = 'pure_shine';
+$DB_USER = 'root';
+$DB_PASS = '';
 
 // Google sign in: paste your OAuth Client ID here (see the setup steps).
 // Leave it empty and the Google button will say it is not set up yet.
@@ -32,7 +31,7 @@ session_set_cookie_params([
     'path'     => '/',
     'httponly' => true,
     'samesite' => 'Lax',
-    'secure'   => !empty($_SERVER['HTTPS']) || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
+    'secure'   => !empty($_SERVER['HTTPS']),
 ]);
 session_start();
 
@@ -49,7 +48,7 @@ function body() {
 
 try {
     $pdo = new PDO(
-        "mysql:host=$DB_HOST;port=$DB_PORT;dbname=$DB_NAME;charset=utf8mb4",
+        "mysql:host=$DB_HOST;dbname=$DB_NAME;charset=utf8mb4",
         $DB_USER,
         $DB_PASS,
         [
@@ -58,7 +57,7 @@ try {
         ]
     );
 } catch (PDOException $e) {
-    respond(['ok' => false, 'error' => 'Cannot connect to the database. Is MySQL running?'], 500);
+    respond(['ok' => false, 'error' => 'Cannot connect to the database. Is MySQL running in XAMPP?'], 500);
 }
 
 // The logged in customer, or null

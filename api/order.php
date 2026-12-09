@@ -5,12 +5,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     respond(['ok' => false, 'error' => 'Use POST.'], 405);
 }
 
+// Only logged in customers can place an order
+$user = current_user($pdo);
+if (!$user) {
+    respond(['ok' => false, 'error' => 'Please log in to place an order.', 'login' => true], 401);
+}
+
 $d       = body();
 $name    = trim($d['name'] ?? '');
 $phone   = trim($d['phone'] ?? '');
 $address = trim($d['address'] ?? '');
 $method  = $d['method'] ?? '';
-$ref     = preg_replace('/\s+/', '', $d['ref'] ?? '');
 $items   = $d['items'] ?? [];
 
 if ($name === '' || $phone === '' || $address === '') {
@@ -21,9 +26,6 @@ if (!preg_match('/^[0-9+\s-]{10,15}$/', $phone)) {
 }
 if (!in_array($method, ['GCash', 'Cash on Delivery'], true)) {
     respond(['ok' => false, 'error' => 'Choose a payment method.'], 422);
-}
-if ($method === 'GCash' && !preg_match('/^[0-9]{10,16}$/', $ref)) {
-    respond(['ok' => false, 'error' => 'Enter the reference number from your GCash receipt (numbers only).'], 422);
 }
 if (!is_array($items) || count($items) === 0) {
     respond(['ok' => false, 'error' => 'Your cart is empty.'], 422);
@@ -40,9 +42,8 @@ foreach ($items as $it) {
     $wanted[$id] = ($wanted[$id] ?? 0) + $qty;
 }
 
-// Link the order to the logged in customer, if there is one
-$user   = current_user($pdo);
-$userId = $user ? (int)$user['id'] : null;
+// Link the order to the logged in customer
+$userId = (int)$user['id'];
 
 try {
     $pdo->beginTransaction();
@@ -71,7 +72,7 @@ try {
     $pdo->prepare(
         'INSERT INTO orders (order_code, customer_name, phone, address, payment_method, gcash_ref, status, total, user_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    )->execute([$code, $name, $phone, $address, $method, $method === 'GCash' ? $ref : null, $status, $total, $userId]);
+    )->execute([$code, $name, $phone, $address, $method, null, $status, $total, $userId]);
     $orderId = (int)$pdo->lastInsertId();
 
     $addItem   = $pdo->prepare('INSERT INTO order_items (order_id, product_id, product_name, price, qty) VALUES (?, ?, ?, ?, ?)');

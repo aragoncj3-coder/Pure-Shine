@@ -107,6 +107,19 @@
         var LOW_STOCK = 5;
         var products = [];
         var activeCat = "All";
+        var loggedIn = null; // null = still checking, true or false once the server answers
+
+        function checkLogin() {
+            fetch(API + "auth.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "me" })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (data) { loggedIn = !!(data && data.user); })
+            .catch(function () { loggedIn = false; })
+            .then(function () { render(); });
+        }
 
         /* ---------- cart saved in the browser; stock comes from MySQL ---------- */
         function load(key, fallback) {
@@ -293,7 +306,7 @@
                     '<p class="price">₱' + p.price.toFixed(2) + '</p>' +
                     '<p class="' + stockClass + '">' + stockText + '</p>' +
                     '<button data-id="' + p.id + '"' + (left <= 0 ? ' disabled' : '') + '>' +
-                    (left <= 0 ? 'Out of Stock' : 'Add to Cart') + '</button>' +
+                    (left <= 0 ? 'Out of Stock' : (loggedIn === false ? 'Log in to Add' : 'Add to Cart')) + '</button>' +
                     '</div>';
             });
             document.getElementById("grid").innerHTML = html;
@@ -302,6 +315,15 @@
 
         function addToCart(id) {
             var p = products.find(function (x) { return x.id === id; });
+            if (loggedIn !== true) {
+                if (loggedIn === false) {
+                    showToast("Please log in to add items to your cart");
+                    setTimeout(function () { location.href = "Login.html"; }, 1300);
+                } else {
+                    showToast("One moment, checking your login...");
+                }
+                return;
+            }
             if (!p || available(p) <= 0) { showToast("Sorry, this item is out of stock"); return; }
             var cart = getCart();
             var found = cart.find(function (c) { return c.id === id; });
@@ -331,6 +353,7 @@
         });
 
         loadProducts();
+        checkLogin();
         updateCartCount();
     </script>
 

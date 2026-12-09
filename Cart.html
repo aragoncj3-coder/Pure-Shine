@@ -54,7 +54,6 @@
         #gcash-panel details { margin-top: 14px; background: #fff; border-radius: 8px; padding: 12px 14px; }
         #gcash-panel summary { cursor: pointer; font-weight: 600; color: #1558ad; }
         #gcash-panel details ul { margin: 10px 0 0 18px; padding: 0; font-size: 14px; line-height: 1.7; }
-        #ref { letter-spacing: 0.5px; }
         .reset { margin-top: 32px; font-size: 14px; }
         .reset button { background: none; border: 0; color: #1558ad; text-decoration: underline; cursor: pointer; font: inherit; }
         #toast {
@@ -118,29 +117,14 @@
                         <li>Open the GCash app, tap <strong>Send Money</strong>, then <strong>Express Send</strong>.</li>
                         <li>Enter our GCash number and the exact amount shown below.</li>
                         <li>Tap <strong>Send</strong> and wait for the payment receipt to appear.</li>
-                        <li>Copy the <strong>Ref No.</strong> from that receipt and paste it in the box below.</li>
+                        <li>Keep the receipt until your order arrives, then tap <strong>Place order</strong> below.</li>
                     </ol>
                     <p class="pay-line">GCash number: <strong>[09XX XXX XXXX]</strong></p>
                     <p class="pay-line">Account name: <strong>[YOUR NAME]</strong></p>
                     <p class="pay-line">Amount to send: <strong>₱<span id="gcash-amount">0.00</span></strong></p>
                     <img id="qr" src="gcash-qr.png" alt="GCash QR code for Pure Shine" onerror="this.style.display='none'">
 
-                    <label for="ref">GCash reference number</label>
-                    <input type="text" id="ref" inputmode="numeric" maxlength="20" autocomplete="off"
-                           placeholder="Example: 1234 567 890123" aria-describedby="ref-help">
-                    <p class="hint" id="ref-help">Numbers only. It is usually 13 digits. Spaces are fine.</p>
-
-                    <details>
-                        <summary>Where do I find my reference number?</summary>
-                        <ul>
-                            <li>Right after you pay, GCash shows a receipt. The number beside <strong>Ref No.</strong> is your reference number.</li>
-                            <li>Closed the receipt? Open GCash, tap <strong>Transactions</strong> on the home screen, tap your payment to us, and you will see <strong>Ref No.</strong> there.</li>
-                            <li>You can also take a screenshot of the receipt and keep it until your order arrives.</li>
-                            <li>Screens can look a little different between app versions, but the label is always <strong>Ref No.</strong></li>
-                        </ul>
-                    </details>
-
-                    <p class="note"><strong>Why we ask for it:</strong> we match this number to the payment in our GCash history before we confirm your order. Send the exact amount, or we may not be able to match it. Your order is saved as <em>Waiting for payment check</em> until we confirm.</p>
+                    <p class="note"><strong>How we confirm:</strong> we check our GCash history for your payment before we confirm your order. Send the exact amount so we can match it. Your order is saved as <em>Waiting for payment check</em> until we confirm.</p>
                 </div>
 
                 <p id="form-error" role="alert"></p>
@@ -286,13 +270,6 @@
         });
         togglePayment();
 
-        // Tidy the reference number as it is typed: 1234 567 890123
-        document.getElementById("ref").addEventListener("input", function () {
-            var d = this.value.replace(/\D/g, "").slice(0, 16);
-            var parts = [d.slice(0, 4), d.slice(4, 7), d.slice(7)].filter(Boolean);
-            this.value = parts.join(" ");
-        });
-
         // Placing the order sends it to MySQL, which also takes the items off the stock
         document.getElementById("checkout-form").addEventListener("submit", function (e) {
             e.preventDefault();
@@ -306,14 +283,9 @@
             var phone = document.getElementById("cphone").value.trim();
             var address = document.getElementById("caddress").value.trim();
             var method = document.querySelector('input[name="pay"]:checked').value;
-            var ref = document.getElementById("ref").value.replace(/\s/g, "");
 
             if (!name || !phone || !address) { err.textContent = "Please fill in your name, mobile number and address."; return; }
             if (!/^[0-9+\s-]{10,15}$/.test(phone)) { err.textContent = "Enter a valid mobile number."; return; }
-            if (method === "GCash" && !/^[0-9]{10,16}$/.test(ref)) {
-                err.textContent = "Enter the Ref No. from your GCash receipt. It is numbers only, usually 13 digits.";
-                return;
-            }
             err.textContent = "";
             btn.disabled = true;
             btn.textContent = "Placing order...";
@@ -322,7 +294,7 @@
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    name: name, phone: phone, address: address, method: method, ref: ref,
+                    name: name, phone: phone, address: address, method: method,
                     items: cart.map(function (c) { return { id: c.id, qty: c.qty }; })
                 })
             })
@@ -338,7 +310,7 @@
                 msg.textContent = "Order " + data.order_code + " placed. Thank you, " + name + "!\n" +
                     "Total: ₱" + Number(data.total).toFixed(2) + " (" + method + ")\n" +
                     (method === "GCash"
-                        ? "Reference no. " + ref + ". We will check your GCash payment and confirm your order."
+                        ? "We will check your GCash payment and confirm your order."
                         : "Please prepare the exact amount for delivery.");
                 msg.style.display = "block";
                 document.getElementById("checkout-box").style.display = "none";
