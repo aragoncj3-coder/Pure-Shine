@@ -3,10 +3,11 @@
 // Pure Shine settings
 // ------------------------------------------------------------
 // Database (XAMPP defaults, this shop runs on localhost only)
-$DB_HOST = 'localhost';
-$DB_NAME = 'pure_shine';
-$DB_USER = 'root';
-$DB_PASS = '';
+$DB_HOST = getenv('MYSQLHOST') ?: 'localhost';
+$DB_PORT = getenv('MYSQLPORT') ?: '3306';
+$DB_NAME = getenv('MYSQLDATABASE') ?: 'pure_shine';
+$DB_USER = getenv('MYSQLUSER') ?: 'root';
+$DB_PASS = getenv('MYSQLPASSWORD') ?: '';
 
 // Google sign in: paste your OAuth Client ID here (see the setup steps).
 // Leave it empty and the Google button will say it is not set up yet.
@@ -48,7 +49,7 @@ function body() {
 
 try {
     $pdo = new PDO(
-        "mysql:host=$DB_HOST;dbname=$DB_NAME;charset=utf8mb4",
+        "mysql:host=$DB_HOST;port=$DB_PORT;dbname=$DB_NAME;charset=utf8mb4",
         $DB_USER,
         $DB_PASS,
         [
