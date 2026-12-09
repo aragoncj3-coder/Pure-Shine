@@ -242,8 +242,8 @@
     });
 
     /* ---------- Sign up with email ---------- */
-    onSubmit($("signup-email-form"), function (form) {
-        var msg = $("signup-email-msg"), btn = form.querySelector(".auth-btn");
+    onSubmit($("Signup-email-form"), function (form) {
+        var msg = $("Signup-email-msg"), btn = form.querySelector(".auth-btn");
         var name = $("s-name").value.trim(), email = $("s-email").value.trim();
         var pw = $("s-pw").value, pw2 = $("s-pw2").value;
         say(msg, "");
@@ -252,7 +252,7 @@
         if (pw.length < 8) { say(msg, "Your password must be at least 8 characters."); return; }
         if (pw !== pw2) { say(msg, "The two passwords do not match."); return; }
         busy(btn, true, "Creating account...");
-        call("signup", { name: name, email: email, password: pw }).then(function (r) {
+        call("Signup", { name: name, email: email, password: pw }).then(function (r) {
             if (r.ok) { location.href = nextUrl(); }
             else { say(msg, r.error || "Could not create your account."); busy(btn, false); }
         });
@@ -270,8 +270,8 @@
         });
     }
 
-    onSubmit($("signup-phone-form"), function (form) {
-        var msg = $("signup-phone-msg"), btn = form.querySelector(".auth-btn");
+    onSubmit($("Signup-phone-form"), function (form) {
+        var msg = $("Signup-phone-msg"), btn = form.querySelector(".auth-btn");
         var name = $("p-name").value.trim(), phone = $("p-phone").value.trim();
         var pw = $("p-pw").value, pw2 = $("p-pw2").value;
         say(msg, "");
@@ -283,16 +283,16 @@
         pendingPhone = { name: name, phone: phone, password: pw };
         sendPhoneCode(btn, msg, function (r) {
             form.hidden = true;
-            $("signup-code-form").hidden = false;
+            $("Signup-code-form").hidden = false;
             $("code-sent-to").textContent = r.phone;
-            showDemoCode($("demo-code-signup"), r.dev_code);
-            countdown($("resend-signup"), 60);
+            showDemoCode($("demo-code-Signup"), r.dev_code);
+            countdown($("resend-Signup"), 60);
             $("p-code").focus();
         });
     });
 
-    onSubmit($("signup-code-form"), function (form) {
-        var msg = $("signup-code-msg"), btn = form.querySelector(".auth-btn");
+    onSubmit($("Signup-code-form"), function (form) {
+        var msg = $("Signup-code-msg"), btn = form.querySelector(".auth-btn");
         var code = $("p-code").value.trim();
         say(msg, "");
         if (!/^\d{6}$/.test(code)) { say(msg, "Enter the 6-digit code."); return; }
@@ -303,22 +303,22 @@
         });
     });
 
-    if ($("resend-signup")) {
-        $("resend-signup").addEventListener("click", function () {
-            var msg = $("signup-code-msg");
+    if ($("resend-Signup")) {
+        $("resend-Signup").addEventListener("click", function () {
+            var msg = $("Signup-code-msg");
             say(msg, "");
             sendPhoneCode(this, msg, function (r) {
                 say(msg, "A new code was sent.", "ok");
-                showDemoCode($("demo-code-signup"), r.dev_code);
-                countdown($("resend-signup"), 60);
+                showDemoCode($("demo-code-Signup"), r.dev_code);
+                countdown($("resend-Signup"), 60);
             });
         });
     }
 
     if ($("change-number")) {
         $("change-number").addEventListener("click", function () {
-            $("signup-code-form").hidden = true;
-            $("signup-phone-form").hidden = false;
+            $("Signup-code-form").hidden = true;
+            $("Signup-phone-form").hidden = false;
         });
     }
 
@@ -380,7 +380,7 @@
     }
 
     /* ---------- start ---------- */
-    var isAuthPage = !!($("login-form") || $("signup-email-form") || $("forgot-start-form"));
+    var isAuthPage = !!($("login-form") || $("Signup-email-form") || $("forgot-start-form"));
     var needConfig = !!$("google-btn");
 
     Promise.all([call("me"), needConfig ? call("config") : Promise.resolve(null)]).then(function (r) {
