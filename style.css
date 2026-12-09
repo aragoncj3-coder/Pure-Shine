@@ -477,8 +477,8 @@ footer { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
 }
 .acc-menu button:hover { background: var(--blue-100); }
 .acc-menu button.active { background: var(--blue-600); color: var(--white); }
-.acc-menu .logout { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; color: #b3261e; }
-.acc-menu .logout:hover { background: #fdecea; }
+.acc-menu .Logout { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; color: #b3261e; }
+.acc-menu .Logout:hover { background: #fdecea; }
 
 .acc-content { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .acc-panel { display: flex; flex-direction: column; gap: 20px; }
@@ -544,7 +544,7 @@ footer { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
     .acc-layout { grid-template-columns: 1fr; }
     .acc-menu { position: static; flex-direction: row; overflow-x: auto; gap: 6px; padding: 8px; }
     .acc-menu button { flex: 0 0 auto; white-space: nowrap; }
-    .acc-menu .logout { margin-top: 0; border-top: 0; border-radius: 10px; }
+    .acc-menu .Logout { margin-top: 0; border-top: 0; border-radius: 10px; }
 }
 
 @media (max-width: 480px) {
