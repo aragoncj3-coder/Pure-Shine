@@ -34,7 +34,7 @@ if ($action === 'me') {
     respond(['ok' => true, 'user' => $out]);
 }
 
-if ($action === 'logout') {
+if ($action === 'Logout') {
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $p = session_get_cookie_params();

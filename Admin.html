@@ -50,7 +50,7 @@
 
 <header>
     <h1>Pure Shine Admin</h1>
-    <div><a href="index.html">View shop</a><a href="#" id="logout">Log out</a></div>
+    <div><a href="index.html">View shop</a><a href="#" id="Logout">Log out</a></div>
 </header>
 
 <div id="denied" hidden>
@@ -108,9 +108,9 @@ document.getElementById("tabs").addEventListener("click", function (e) {
     var t = e.target.getAttribute("data-tab");
     if (t) { show(t); }
 });
-document.getElementById("logout").addEventListener("click", function (e) {
+document.getElementById("Logout").addEventListener("click", function (e) {
     e.preventDefault();
-    fetch("api/auth.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) })
+    fetch("api/auth.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "Logout" }) })
         .then(function () { location.href = "login.html"; });
 });
 

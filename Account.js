@@ -83,11 +83,11 @@
     });
     window.addEventListener("hashchange", function () { showPanel(location.hash.slice(1)); });
 
-    $("menu-logout").addEventListener("click", function () {
+    $("menu-Logout").addEventListener("click", function () {
         fetch("api/auth.php", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "logout" })
+            body: JSON.stringify({ action: "Logout" })
         }).then(function () { location.href = "index.html"; });
     });
 
