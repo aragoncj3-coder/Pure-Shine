@@ -199,7 +199,7 @@
             b.className = "google-fallback";
             b.textContent = "Continue with Google";
             b.addEventListener("click", function () {
-                say(msg, "Google sign in is not set up yet. Add your Google Client ID in api/config.php.");
+                say(msg, "Google sign in is not set up yet. The shop owner needs to add a Google Client ID (the GOOGLE_CLIENT_ID setting).");
             });
             box.appendChild(b);
             return;

@@ -93,7 +93,8 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- SEED (only run when the products table is empty; edit these in the Admin page)
+-- The products below are only added when the products table is empty. Edit them in the Admin page.
+-- @@SEED@@
 INSERT INTO products (name, category, price, stock) VALUES
 ('Dishwashing Liquid 500ml', 'Kitchen', 65.00, 40),
 ('Kitchen Degreaser Spray 500ml', 'Kitchen', 95.00, 25),

@@ -115,7 +115,7 @@ function ensure_schema($pdo) {
     if (!$haveAll) {
         $sql = @file_get_contents(__DIR__ . '/schema.sql');
         if ($sql === false) { return; }
-        $parts = explode('-- SEED', $sql, 2);
+        $parts = explode('-- @@SEED@@', $sql, 2);
         $pdo->exec($parts[0]);
         if (isset($parts[1]) && (int)$pdo->query('SELECT COUNT(*) FROM products')->fetchColumn() === 0) {
             $pdo->exec($parts[1]);
