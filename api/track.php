@@ -43,8 +43,7 @@ function track_message($step, $status, $method) {
 }
 
 // Limit tries per visitor address and per order, so one order's mobile number cannot be guessed
-$ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
-$throttleIp    = 'trk-ip:' . substr($ip, 0, 45);
+$throttleIp    = 'trk-ip:' . client_ip();
 $throttleOrder = 'trk-order:' . $code;
 
 try {
@@ -93,7 +92,8 @@ try {
     ]);
 
 } catch (PDOException $e) {
-    respond(['ok' => false, 'error' => 'Database error. Did you import auth.sql in phpMyAdmin?'], 500);
+    error_log('Pure Shine track failed: ' . $e->getMessage());
+    respond(['ok' => false, 'error' => 'Something went wrong. Please try again.'], 500);
 } catch (RuntimeException $e) {
     respond(['ok' => false, 'error' => $e->getMessage()], 429);
 }

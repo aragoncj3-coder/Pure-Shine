@@ -156,6 +156,7 @@ try {
         try {
             $pdo->prepare('DELETE FROM products WHERE id = ?')->execute([$id]);
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
             respond(['ok' => false, 'error' => 'This product is in past orders and cannot be deleted. Set its stock to 0 instead.'], 409);
         }
         respond(['ok' => true]);
@@ -193,5 +194,6 @@ try {
 
 } catch (PDOException $e) {
     if ($pdo->inTransaction()) { $pdo->rollBack(); }
-    respond(['ok' => false, 'error' => 'Database error. Did you run admin.sql in phpMyAdmin?'], 500);
+    error_log('Pure Shine admin failed: ' . $e->getMessage());
+    respond(['ok' => false, 'error' => 'Something went wrong. Please try again.'], 500);
 }

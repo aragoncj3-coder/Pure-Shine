@@ -76,7 +76,7 @@
             <a href="About.html">About</a>
             <a href="Contact.html">Contact</a>
             <a href="Cart.html">Cart (<span id="cart-count">0</span>)</a>
-            <a href="login.html" id="auth-link">login</a>
+            <a href="login.html" id="auth-link">Log in</a>
         </nav>
     </header>
 
@@ -301,6 +301,7 @@
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 if (!data.ok) {
+                    if (data.login) { err.textContent = "Please log in to place your order. Taking you to the login page..."; setTimeout(function () { location.href = "login.html"; }, 1200); return; }
                     err.textContent = data.error || "Something went wrong. Please try again.";
                     loadProducts();
                     return;

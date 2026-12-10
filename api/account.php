@@ -75,7 +75,7 @@ try {
         if ($email === '' && empty($u['phone'])) {
             respond(['ok' => false, 'error' => 'Keep at least an email or a mobile number on your account.'], 422);
         }
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email !== '' && (strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
             respond(['ok' => false, 'error' => 'Enter a valid email address.'], 422);
         }
 
@@ -126,6 +126,9 @@ try {
         if (!check_code($pdo, $phone, 'phonechg', $code)) {
             respond(['ok' => false, 'error' => 'That code is wrong or has expired.'], 401);
         }
+        $st = $pdo->prepare('SELECT id FROM users WHERE phone = ? AND id <> ?');
+        $st->execute([$phone, $uid]);
+        if ($st->fetch()) { respond(['ok' => false, 'error' => 'Another account already uses that mobile number.'], 409); }
         $pdo->prepare('UPDATE users SET phone = ?, phone_verified = 1 WHERE id = ?')->execute([$phone, $uid]);
         unset($_SESSION['pending_phone']);
         respond(['ok' => true, 'phone' => $phone]);
@@ -287,14 +290,19 @@ try {
                 record_failure($pdo, $key);
                 respond(['ok' => false, 'error' => 'Your password is wrong.'], 401);
             }
+            clear_failures($pdo, $key);
         }
 
         $pdo->beginTransaction();
+        foreach (array_filter([$u['email'], $u['phone']]) as $target) {
+            $pdo->prepare('DELETE FROM otp_codes WHERE target = ?')->execute([$target]);
+        }
         // Past orders stay in the shop's records, but are no longer linked to a person
         $pdo->prepare('UPDATE orders SET user_id = NULL WHERE user_id = ?')->execute([$uid]);
         $pdo->prepare('DELETE FROM user_addresses WHERE user_id = ?')->execute([$uid]);
         $pdo->prepare('DELETE FROM users WHERE id = ?')->execute([$uid]);
         $pdo->commit();
+        clear_failures($pdo, 'pw:' . $uid);
 
         $_SESSION = [];
         session_destroy();
@@ -309,7 +317,8 @@ try {
     if ($e->getCode() === '23000') {
         respond(['ok' => false, 'error' => 'Another account already uses that.'], 409);
     }
-    respond(['ok' => false, 'error' => 'Database error. Did you import account.sql in phpMyAdmin?'], 500);
+    error_log('Pure Shine account failed: ' . $e->getMessage());
+    respond(['ok' => false, 'error' => 'Something went wrong. Please try again.'], 500);
 } catch (RuntimeException $e) {
     respond(['ok' => false, 'error' => $e->getMessage()], 429);
 }

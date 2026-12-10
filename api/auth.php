@@ -13,7 +13,7 @@ require 'helpers.php';
 /* ================= actions ================= */
 
 if ($action === 'config') {
-    respond(['ok' => true, 'google_client_id' => GOOGLE_CLIENT_ID, 'demo' => SMS_DEV_MODE]);
+    respond(['ok' => true, 'google_client_id' => GOOGLE_CLIENT_ID, 'demo' => demo_mode()]);
 }
 
 if ($action === 'me') {
@@ -34,7 +34,7 @@ if ($action === 'me') {
     respond(['ok' => true, 'user' => $out]);
 }
 
-if ($action === 'Logout') {
+if ($action === 'logout') {
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $p = session_get_cookie_params();
@@ -53,7 +53,7 @@ try {
         $pw    = (string)($d['password'] ?? '');
 
         if (!$name)                                    { respond(['ok' => false, 'error' => 'Enter your name.'], 422); }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { respond(['ok' => false, 'error' => 'Enter a valid email address.'], 422); }
+        if (strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) { respond(['ok' => false, 'error' => 'Enter a valid email address.'], 422); }
         if (!valid_password($pw))                      { respond(['ok' => false, 'error' => 'Your password must be 8 to 72 characters long.'], 422); }
 
         $st = $pdo->prepare('SELECT id FROM users WHERE email = ?');
@@ -110,14 +110,19 @@ try {
         $pw = (string)($d['password'] ?? '');
         if ($id === '' || $pw === '') { respond(['ok' => false, 'error' => 'Enter your email or mobile number and your password.'], 422); }
 
-        $throttle = strtolower($id);
-        if (too_many_attempts($pdo, $throttle)) {
+        [$u, $key] = find_user($pdo, $id);
+        $ip       = client_ip();
+        // One limit per account + visitor, one per visitor overall. Typing someone else's email wrong
+        // from your own device cannot lock that person out.
+        $throttle   = 'login:' . ($key ?: strtolower($id)) . '|' . $ip;
+        $throttleIp = 'login-ip:' . $ip;
+        if (too_many_attempts($pdo, $throttle) || too_many_attempts($pdo, $throttleIp, 30)) {
             respond(['ok' => false, 'error' => 'Too many tries. Please wait 15 minutes, or reset your password.'], 429);
         }
 
-        [$u, $key] = find_user($pdo, $id);
         if (!$u || !$u['password_hash'] || !password_verify($pw, $u['password_hash'])) {
             record_failure($pdo, $throttle);
+            record_failure($pdo, $throttleIp);
             respond(['ok' => false, 'error' => 'Wrong email, mobile number or password. If you signed up with Google, use the Google button.'], 401);
         }
 
@@ -170,15 +175,28 @@ try {
 
         $generic = ['message' => 'If an account matches that, we sent a 6-digit code. It expires in 10 minutes.'];
 
+        // Limit requests per visitor so this cannot be used to flood someone with codes
+        $ipKey = 'forgot-ip:' . client_ip();
+        if (too_many_attempts($pdo, $ipKey, 10)) {
+            respond(['ok' => false, 'error' => 'Too many tries. Please wait 15 minutes and try again.'], 429);
+        }
+        record_failure($pdo, $ipKey);
+
+        $out = ['ok' => true] + $generic;
         if (!$u) {
             // Same answer whether or not the account exists, so nobody can check who has an account
-            $out = ['ok' => true] + $generic;
-            if (SMS_DEV_MODE) { $out['demo_note'] = 'Demo mode: no account matches that, so no code was made.'; }
+            if (demo_mode()) { $out['demo_note'] = 'Demo mode: no account matches that, so no code was made.'; }
             respond($out);
         }
 
-        $code = make_code($pdo, $key, 'reset');
-        code_response($key, $code, $generic);
+        try {
+            $code = make_code($pdo, $key, 'reset');
+            if (!deliver_code($key, $code)) { error_log('Pure Shine: could not deliver reset code'); }
+            elseif (demo_mode()) { $out['dev_code'] = $code; }
+        } catch (RuntimeException $e) {
+            // Asked again within a minute: still the same generic answer
+        }
+        respond($out);
     }
 
     /* ---------- forgot password: step 2, set a new password ---------- */
@@ -188,12 +206,22 @@ try {
         $code = preg_replace('/\D/', '', (string)($d['code'] ?? ''));
 
         if (!valid_password($pw)) { respond(['ok' => false, 'error' => 'Your new password must be 8 to 72 characters long.'], 422); }
+
+        $guessKey = 'reset:' . ($key ?: 'none') . '|' . client_ip();
+        $acctKey  = 'reset-acct:' . ($key ?: 'none');
+        if (too_many_attempts($pdo, $guessKey) || too_many_attempts($pdo, $acctKey, 15)) {
+            respond(['ok' => false, 'error' => 'Too many tries. Please wait 15 minutes and try again.'], 429);
+        }
         if (!$u || !check_code($pdo, $key, 'reset', $code)) {
+            record_failure($pdo, $guessKey);
+            record_failure($pdo, $acctKey);
             respond(['ok' => false, 'error' => 'That code is wrong or has expired.'], 401);
         }
 
         $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($pw, PASSWORD_DEFAULT), $u['id']]);
-        clear_failures($pdo, strtolower(trim($d['identifier'] ?? '')));
+        clear_failures($pdo, $guessKey);
+        clear_failures($pdo, $acctKey);
+        clear_failures($pdo, 'pw:' . (int)$u['id']);
         respond(['ok' => true]);
     }
 

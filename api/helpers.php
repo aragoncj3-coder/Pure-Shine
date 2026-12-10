@@ -52,16 +52,21 @@ function clean_name($n) {
 }
 
 /* ---------- slow down password guessing ---------- */
-function too_many_attempts($pdo, $key) {
+function too_many_attempts($pdo, $key, $limit = 8) {
     $st = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE identifier = ? AND attempted_at > (NOW() - INTERVAL 15 MINUTE)');
-    $st->execute([$key]);
-    return (int)$st->fetchColumn() >= 8;
+    $st->execute([substr($key, 0, 255)]);
+    return (int)$st->fetchColumn() >= $limit;
 }
 function record_failure($pdo, $key) {
-    $pdo->prepare('INSERT INTO login_attempts (identifier) VALUES (?)')->execute([$key]);
+    $pdo->prepare('INSERT INTO login_attempts (identifier) VALUES (?)')->execute([substr($key, 0, 255)]);
+    // Tidy up old rows now and then so the table does not grow forever
+    if (random_int(1, 50) === 1) {
+        $pdo->exec('DELETE FROM login_attempts WHERE attempted_at < (NOW() - INTERVAL 1 DAY)');
+        $pdo->exec('DELETE FROM otp_codes WHERE expires_at < (NOW() - INTERVAL 1 DAY)');
+    }
 }
 function clear_failures($pdo, $key) {
-    $pdo->prepare('DELETE FROM login_attempts WHERE identifier = ?')->execute([$key]);
+    $pdo->prepare('DELETE FROM login_attempts WHERE identifier = ?')->execute([substr($key, 0, 255)]);
 }
 
 /* ---------- one-time codes ---------- */
@@ -101,7 +106,7 @@ function deliver_code($target, $code) {
     $text = "Pure Shine: your code is $code. It expires in 10 minutes. Do not share it with anyone.";
 
     // Demo mode: nothing is sent, the code is shown on the page instead
-    if (SMS_DEV_MODE) { return true; }
+    if (demo_mode()) { return true; }
 
     // Email. PHP's mail() only works if XAMPP's sendmail is set up; for a live shop use PHPMailer with SMTP.
     if (strpos($target, '@') !== false) {
@@ -134,7 +139,7 @@ function code_response($target, $code, $extra = []) {
         respond(['ok' => false, 'error' => 'We could not send the code right now. Please try again later.'], 502);
     }
     $out = ['ok' => true] + $extra;
-    if (SMS_DEV_MODE) { $out['dev_code'] = $code; }
+    if (demo_mode()) { $out['dev_code'] = $code; }
     respond($out);
 }
 

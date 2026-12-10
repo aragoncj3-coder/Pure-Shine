@@ -110,7 +110,7 @@ document.getElementById("tabs").addEventListener("click", function (e) {
 });
 document.getElementById("Logout").addEventListener("click", function (e) {
     e.preventDefault();
-    fetch("api/auth.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "Logout" }) })
+    fetch("api/auth.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) })
         .then(function () { location.href = "login.html"; });
 });
 

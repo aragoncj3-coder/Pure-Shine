@@ -21,8 +21,11 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(Object.assign({ action: action }, data || {}))
         })
-        .then(function (r) { return r.json(); })
-        .then(function (r) {
+        .then(function (r) { return r.text(); })
+        .then(function (text) {
+            var r;
+            try { r = JSON.parse(text); }
+            catch (e) { return { ok: false, error: "The shop server sent an unexpected answer. Check that the api folder is uploaded and the database tables exist (api/schema.sql)." }; }
             if (r && r.login) { location.href = "login.html?next=Account.html"; }
             return r;
         })
@@ -87,7 +90,7 @@
         fetch("api/auth.php", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "Logout" })
+            body: JSON.stringify({ action: "logout" })
         }).then(function () { location.href = "index.html"; });
     });
 
